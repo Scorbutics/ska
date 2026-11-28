@@ -48,6 +48,9 @@ namespace ska {
 			const std::vector<std::size_t>& getShapes() const;
 
 			void setPosition(const Vect& p);
+			// Back to a position, still, after a value of it became not a number : its velocities, its angle, its forces, and
+			// what the solver keeps of the last steps (the impulses of its constraints, its contacts), else they lose it again
+			void recover(const Vect& p);
 			void setType(BodyType type);
 			void setVelocity(const Vect& v);
 

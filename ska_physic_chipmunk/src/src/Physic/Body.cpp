@@ -1,5 +1,6 @@
 #include <algorithm>
 #include "Body.h"
+#include <chipmunk/chipmunk_structs.h>
 #include "Vect.h"
 
 ska::cp::Body::Body() :
@@ -103,6 +104,28 @@ cpVect ska::cp::Body::getPosition() const {
 
 cpVect ska::cp::Body::getVelocity() const {
 	return cpBodyGetVelocity(m_body);
+}
+
+void ska::cp::Body::recover(const Vect& p) {
+	m_body->p = p.vect();
+	m_body->v = m_body->f = m_body->v_bias = cpvzero;
+	m_body->a = m_body->w = m_body->t = m_body->w_bias = 0.;
+	cpBodyEachConstraint(m_body, [](cpBody*, cpConstraint* constraint, void*) {
+		if (cpConstraintIsPivotJoint(constraint)) {
+			reinterpret_cast<cpPivotJoint*>(constraint)->jAcc = cpvzero;
+		} else if (cpConstraintIsGearJoint(constraint)) {
+			reinterpret_cast<cpGearJoint*>(constraint)->jAcc = 0.;
+		}
+	}, nullptr);
+	cpBodyEachArbiter(m_body, [](cpBody*, cpArbiter* arbiter, void*) {
+		for (auto i = 0; i < arbiter->count; i++) {
+			auto& contact = arbiter->contacts[i];
+			contact.jnAcc = contact.jtAcc = contact.jBias = contact.bias = contact.bounce = 0.;
+		}
+	}, nullptr);
+	// (Its rotation, its box in the space)
+	cpBodySetAngle(m_body, 0.);
+	cpBodySetPosition(m_body, p.vect());
 }
 
 void ska::cp::Body::setPosition(const Vect& p) {

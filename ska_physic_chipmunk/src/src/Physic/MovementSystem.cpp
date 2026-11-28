@@ -39,14 +39,15 @@ void ska::cp::MovementSystem::refresh(unsigned int ellapsedTime) {
 		const auto position = body.getPosition();
 		// A position lost by the solver (not a number : ex a constraint between two bodies of infinite mass) : the body
 		// goes back to the last position of the entity, still. Else the entity would be at a position of nothing for
-		// good (a number that is not one truncated : 0 on the web), the camera following it (the world drawn black)
+		// good, the camera following it (natively the next steps crash)
 		if (!std::isfinite(position.x) || !std::isfinite(position.y)) {
 			SLOG(ska::LogLevel::Error) << "Physics : the body of the entity " << entity << " lost its position (not a number), back to " << pc.x << "; " << pc.y;
 			const auto back = ska::cp::Vect{ static_cast<float>(pc.x), static_cast<float>(pc.y) };
-			body.setPosition(back);
-			body.setVelocity(ska::cp::Vect{ 0.F, 0.F });
-			controlBody.setPosition(back);
-			controlBody.setVelocity(ska::cp::Vect{ 0.F, 0.F });
+			body.recover(back);
+			if (bc.controlBodyIndex != bc.bodyIndex) {
+				controlBody.recover(back);
+			}
+			mc.vx = mc.vy = 0.F;
 			continue;
 		}
 		const auto& shape = m_space.getShape(bc.shapeIndex);
