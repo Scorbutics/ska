@@ -34,11 +34,20 @@ void ska::CameraSystem::resizeDisplay() {
 }
 
 void ska::CameraSystem::zoomTo(float zoom, float speed) {
+	// (A zoom that is not a number would show nothing for good : the world drawn in one pixel, SDLRenderer::beginWorld)
+	if (!std::isfinite(zoom) || !std::isfinite(speed)) {
+		SLOG(LogLevel::Error) << "Camera : a zoom that is not a number (" << zoom << ", speed " << speed << ") ignored";
+		return;
+	}
 	m_targetZoom = std::max(0.25F, zoom);
 	m_zoomSpeed = speed;
 }
 
 void ska::CameraSystem::setZoom(float zoom) {
+	if (!std::isfinite(zoom)) {
+		SLOG(LogLevel::Error) << "Camera : a zoom that is not a number ignored";
+		return;
+	}
 	m_targetZoom = m_zoom = std::max(0.25F, zoom);
 	resizeDisplay();
 }
@@ -103,6 +112,10 @@ void ska::CameraSystem::shake(unsigned int duration, int intensity) {
 
 void ska::CameraSystem::refresh(unsigned int ellapsedTime) {
 	// The zoom goes to its target smoothly
+	if (!std::isfinite(m_zoom)) {
+		m_zoom = m_targetZoom;
+		resizeDisplay();
+	}
 	if (m_zoom != m_targetZoom) {
 		const auto step = 1.F - std::exp(-m_zoomSpeed * static_cast<float>(ellapsedTime) / 1000.F);
 		m_zoom += (m_targetZoom - m_zoom) * step;

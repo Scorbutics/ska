@@ -130,6 +130,15 @@ void ska::SDLRenderer::setScreenShader(const Shader* shader) {
 
 void ska::SDLRenderer::beginWorld(float zoom) {
 	const auto& sdl = SDLLibrary::get();
+	// (Not a number, or none : the world in one pixel stretched to the screen, black : drawn as it is instead)
+	if (!std::isfinite(zoom) || zoom <= 0.F) {
+		static auto told = false;
+		if (!told) {
+			told = true;
+			SLOG(LogLevel::Error) << "Renderer : the world zoom " << zoom << " is not a zoom, the world drawn without it";
+		}
+		zoom = 1.F;
+	}
 	const auto width = std::max(1, static_cast<int>(std::ceil(static_cast<float>(m_window.getWidth()) / zoom)));
 	const auto height = std::max(1, static_cast<int>(std::ceil(static_cast<float>(m_window.getHeight()) / zoom)));
 	// A zoom changing at each frame (a moving camera) does not create a texture at each frame : the texture only grows
