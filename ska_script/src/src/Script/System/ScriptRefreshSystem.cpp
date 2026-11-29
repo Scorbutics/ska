@@ -9,6 +9,8 @@
 #include "Core/ECS/Basics/Script/ScriptTriggerType.h"
 #include "Core/ECS/Basics/Script/ScriptPositionedGetter.h"
 #include "Core/Data/Events/InputKeyEvent.h"
+#include <cmath>
+#include <optional>
 #include "Core/Inputs/InputAction.h"
 #include "Core/Inputs/InputContextManager.h"
 #include "Core/Data/Events/ScriptEvent.h"
@@ -55,6 +57,11 @@ bool ska::ScriptRefreshSystem::onKeyEvent(InputKeyEvent& ike) {
 			}
 
 			const auto& entities = m_scriptPositionSystem.getEntities();
+			// (Walking freely, the center of the entity can be on the block of the character it touches : the block in front
+			// is then beyond it. When nothing answers there : the nearest one just ahead, less than a block and a half away)
+			auto nearest = std::optional<EntityId>{};
+			auto nearestAhead = blockSize * 1.5F;
+			auto answered = false;
 			for (const auto& e : entities) {
 				const auto& scriptPc = m_entityManager.getComponent<PositionComponent>(e);
 				const auto scriptCenter = m_entityManager.hasComponent<HitboxComponent>(e) ?
@@ -63,7 +70,21 @@ bool ska::ScriptRefreshSystem::onKeyEvent(InputKeyEvent& ike) {
 				if (static_cast<int>(scriptCenter.x) / blockSize == frontBlock.x && static_cast<int>(scriptCenter.y) / blockSize == frontBlock.y) {
 					auto ssc = m_entityManager.getComponent<ska::ScriptSleepComponent>(e);
 					startScript(std::move(ssc), e);
+					answered = true;
 				}
+				const auto toX = scriptCenter.x - center.x;
+				const auto toY = scriptCenter.y - center.y;
+				const auto ahead = toX * lookVector.x + toY * lookVector.y;
+				const auto aside = std::abs(toX * lookVector.y - toY * lookVector.x);
+				if (e != entityId && ahead > 0.F && ahead < nearestAhead && aside < blockSize * 0.5F) {
+					nearest = e;
+					nearestAhead = ahead;
+				}
+			}
+
+			if (!answered && worldScripts.empty() && nearest.has_value()) {
+				auto ssc = m_entityManager.getComponent<ska::ScriptSleepComponent>(*nearest);
+				startScript(std::move(ssc), *nearest);
 			}
 
 			createScriptFromSleeping(std::move(worldScripts), entityId);
