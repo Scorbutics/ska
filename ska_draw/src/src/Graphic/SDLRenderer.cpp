@@ -104,6 +104,16 @@ void ska::SDLRenderer::drawColorRect(const Color& c, const Rectangle& r) const {
 	SDLLibrary::get().setRenderDrawColor(*m_renderer, m_currentRenderColor.r, m_currentRenderColor.g, m_currentRenderColor.b, m_currentRenderColor.a);
 }
 
+void ska::SDLRenderer::drawAlphaRect(const unsigned char alpha, const Rectangle& r) const {
+	// SDL_ComposeCustomBlendMode(ZERO, ONE, ADD, ONE, ZERO, ADD) : the colors of the target, the alpha of the drawing (its value
+	// is a part of the ABI of SDL3, SDL is loaded at run time)
+	constexpr auto AlphaOnly = 0x1U | (0x1U << 4) | (0x2U << 8) | (0x1U << 16) | (0x2U << 20) | (0x1U << 24);
+	const auto& sdl = SDLLibrary::get();
+	sdl.setRenderDrawBlendMode(*m_renderer, static_cast<SDL_BlendMode>(AlphaOnly));
+	drawColorRect(Color(0, 0, 0, alpha), r);
+	sdl.setRenderDrawBlendMode(*m_renderer, SDL_BLENDMODE_NONE);
+}
+
 void ska::SDLRenderer::drawColorLine(const Color& c, const Point<int>& p1, const Point<int>& p2) const {
 	SDLLibrary::get().setRenderDrawColor(*m_renderer, c.r, c.g, c.b, c.a);
 	SDLLibrary::get().renderDrawLine(*m_renderer, p1.x, p1.y, p2.x, p2.y);
@@ -156,6 +166,8 @@ void ska::SDLRenderer::beginWorld(float zoom) {
 		}
 		// Pixel art : sharp when it is stretched, without stairs between the pixels
 		sdl.setTextureScaleMode(*m_worldTarget, SDL_SCALEMODE_PIXELART);
+		// The world covers the screen : its alpha is a mask for its shader only (drawAlphaRect)
+		sdl.setTextureBlendMode(*m_worldTarget, SDL_BLENDMODE_NONE);
 		m_worldTargetWidth = targetWidth;
 		m_worldTargetHeight = targetHeight;
 	}

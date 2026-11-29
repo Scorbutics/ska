@@ -78,6 +78,10 @@ namespace ska {
 		virtual void drawColorRect(const Color& c, const Rectangle& r) const = 0;
 		virtual void drawColorLine(const Color& c, const Point<int>& p1, const Point<int>& p2) const = 0;
 		
+		// The transparency of the picture set in a rectangle, its colors kept : in the world (beginWorld), a mask for the world
+		// shader (the alpha it reads), 255 elsewhere
+		virtual void drawAlphaRect(unsigned char, const Rectangle&) const {}
+
 		// A fragment shader run on the whole screen (post-processing) at each frame, nullptr : none
 		virtual void setScreenShader(const Shader*) {}
 

@@ -60,6 +60,7 @@ namespace ska {
 
 		void load() override;
 		void setScreenShader(const Shader* shader) override;
+		void drawAlphaRect(unsigned char alpha, const Rectangle& r) const override;
 		void setWorldShader(const Shader* shader) override { m_worldShader = shader; }
 		bool hasWorldShader() const override { return m_worldShader != nullptr; }
 		void beginWorld(float zoom) override;
