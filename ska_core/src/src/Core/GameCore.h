@@ -114,18 +114,24 @@ namespace ska {
 
 			// Paused by the console, or SKA_FIXED_STEP : the time moves only by logic steps (one per frame, or the steps
 			// asked when paused). Same steps, same seed (SKA_SEED) : same game.
-			if (console.paused() || TimeUtils::fixedStep()) {
-				const auto stepNow = console.paused() ? console.takeStep() : true;
-				auto stateChange = false;
-				if (stepNow) {
+			if (console.paused() || TimeUtils::fixedStep() || console.speed() > 1) {
+				auto stepNow = false;
+				// (Fast forward : several steps for a frame drawn ; a new state is drawn first)
+				for (auto k = 0U; k < console.speed(); k++) {
+					if (console.paused() && !console.takeStep()) {
+						break;
+					}
+					stepNow = true;
 					TimeUtils::advance(static_cast<unsigned int>(ti));
-					stateChange = eventUpdate(static_cast<unsigned int>(ti));
+					const auto changed = eventUpdate(static_cast<unsigned int>(ti));
 					FrameClock::logicUpdated();
+					if (changed) {
+						break;
+					}
 				}
 				FrameClock::drawing(1.F);
 				graphicUpdate(stepNow ? static_cast<unsigned int>(ti) : 0u);
 				m_accumulatorReset = false;
-				(void)stateChange;
 				// The real time starts again on resume
 				m_frameStarted = false;
 				return;

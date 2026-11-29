@@ -1,6 +1,7 @@
 #include <limits>
 #include "Script/__internalConfig/LoggerConfig.h"
 #include "ScriptRefreshSystem.h"
+#include <algorithm>
 #include <cmath>
 #include "Core/Utils/PhysicUtils.h"
 #include "Core/CodeDebug/CodeDebug.h"
@@ -61,6 +62,9 @@ bool ska::ScriptRefreshSystem::onKeyEvent(InputKeyEvent& ike) {
 			// is then beyond it. When nothing answers there : the nearest one just ahead, less than a block and a half away)
 			auto nearest = std::optional<EntityId>{};
 			auto nearestAhead = blockSize * 1.5F;
+			// (And against it, whatever it looks to : a tap along its side turned it. After what is in front and ahead)
+			auto touched = std::optional<EntityId>{};
+			auto touchedAt = blockSize * 0.65F;
 			auto answered = false;
 			for (const auto& e : entities) {
 				const auto& scriptPc = m_entityManager.getComponent<PositionComponent>(e);
@@ -76,12 +80,20 @@ bool ska::ScriptRefreshSystem::onKeyEvent(InputKeyEvent& ike) {
 				const auto toY = scriptCenter.y - center.y;
 				const auto ahead = toX * lookVector.x + toY * lookVector.y;
 				const auto aside = std::abs(toX * lookVector.y - toY * lookVector.x);
+				const auto apart = std::max(std::abs(toX), std::abs(toY));
+				if (e != entityId && apart < touchedAt) {
+					touched = e;
+					touchedAt = apart;
+				}
 				if (e != entityId && ahead > 0.F && ahead < nearestAhead && aside < blockSize * 0.5F) {
 					nearest = e;
 					nearestAhead = ahead;
 				}
 			}
 
+			if (!nearest.has_value()) {
+				nearest = touched;
+			}
 			if (!answered && worldScripts.empty() && nearest.has_value()) {
 				auto ssc = m_entityManager.getComponent<ska::ScriptSleepComponent>(*nearest);
 				startScript(std::move(ssc), *nearest);

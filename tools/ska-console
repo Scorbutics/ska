@@ -12,6 +12,7 @@
   press KEY [STEPS]       presses a key during STEPS logic steps (SDL names : Return, Space, Escape, Up, Left, A, 1...)
   pause | resume          the clock of the game : paused, the logic runs only the steps asked
   step N                  runs N logic steps (paused), answers once done
+  speed N                 fast forward : N logic steps for a frame drawn (the same game, drawn less often) ; 1 : real time
   quit                    the game exits (ska-run down does it)
   scripts                 the agent scripts available (tools/agent/*.miniska of the engine and of the game)
 

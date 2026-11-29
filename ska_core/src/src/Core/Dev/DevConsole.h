@@ -77,6 +77,10 @@ namespace ska {
 		void resume();
 		void step(unsigned int steps);
 		bool paused() const { return m_paused; }
+		/* Fast forward : "speed" logic steps for each frame drawn, the clock moved by the steps (as SKA_FIXED_STEP : the game is
+		   the same, only drawn less often). 1 : back to the real time. SKA_SPEED=N : from the start */
+		void setSpeed(unsigned int speed);
+		unsigned int speed() const { return m_speed; }
 		// GameCore, when paused : true when a step is to be done (and counts it)
 		bool takeStep();
 
@@ -126,6 +130,7 @@ namespace ska {
 		unsigned long m_steps = 0;
 		std::string m_states;
 		bool m_paused = false;
+		unsigned int m_speed = 1;
 		unsigned int m_stepsToRun = 0;
 		std::vector<WaitingSteps> m_waitingSteps;
 		std::vector<Shot> m_shots;

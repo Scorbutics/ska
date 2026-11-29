@@ -141,6 +141,9 @@ ska::DevConsole::DevConsole() {
 	if (pauseAt != nullptr) {
 		m_pauseAt = std::strtoul(pauseAt, nullptr, 10);
 	}
+	if (const auto* speed = std::getenv("SKA_SPEED"); speed != nullptr) {
+		setSpeed(static_cast<unsigned int>(std::max(1, std::atoi(speed))));
+	}
 	const auto* path = std::getenv("SKA_CONSOLE");
 	if (path == nullptr || *path == '\0') {
 		return;
@@ -372,6 +375,9 @@ void ska::DevConsole::dispatch(const std::string& line, std::size_t id) {
 		if (parts.size() < 2 || !press(parts[1], static_cast<unsigned int>(std::max(1, steps)), reply)) {
 			reply(DevReply::Error("press : unknown key \"" + (parts.size() > 1 ? parts[1] : std::string{}) + "\" (SDL key names : Return, Space, Escape, Up, Left, A, 1...)"));
 		}
+	} else if (command == "speed") {
+		setSpeed(parts.size() > 1 ? static_cast<unsigned int>(std::max(1, std::atoi(parts[1].c_str()))) : 1U);
+		reply(DevReply::Value("speed " + std::to_string(m_speed)));
 	} else if (command == "pause") {
 		pause();
 		reply(DevReply::Value("paused"));
@@ -389,7 +395,7 @@ void ska::DevConsole::dispatch(const std::string& line, std::size_t id) {
 			m_waitingSteps.push_back(WaitingSteps{ target, reply });
 		}
 	} else {
-		reply(DevReply::Error("unknown command \"" + command + "\" (ping, quit, eval, run, shot, press, pause, resume, step)"));
+		reply(DevReply::Error("unknown command \"" + command + "\" (ping, quit, eval, run, shot, press, pause, resume, step, speed)"));
 	}
 }
 
@@ -404,6 +410,17 @@ void ska::DevConsole::resume() {
 	if (m_paused) {
 		m_paused = false;
 		m_stepsToRun = 0;
+		if (m_speed == 1) {
+			TimeUtils::unfreeze();
+		}
+	}
+}
+
+void ska::DevConsole::setSpeed(unsigned int speed) {
+	m_speed = std::clamp(speed, 1U, 1000U);
+	if (m_speed > 1) {
+		TimeUtils::freeze();
+	} else if (!m_paused) {
 		TimeUtils::unfreeze();
 	}
 }

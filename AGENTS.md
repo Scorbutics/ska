@@ -6,7 +6,7 @@ Agent tools of the engine (map and decisions: `docs/agent-map.md`, `toolsmith/de
 - `tools/ska-console [--run ID] <command>`: the development console of a run (`DevConsole`, a Unix socket at `SKA_CONSOLE`). One JSON line back, exit 1 on an error.
   - `eval 'Engine.variable("x")'`: skalang in the live game. One expression answers its value; statements run as a script (they can wait, the answer comes when they end); `eval -` reads the code on stdin. The prelude imports `Engine`, `Dev` and the modules the game registers (`ScriptVM::addConsolePrelude`).
   - `run tools/agent/<script>.miniska args...`: a script file; `Dev.reply(text)` answers. `ska-console scripts` lists the agent scripts (`tools/agent/`: `state`, `entities`).
-  - `shot <name>` (PNG of the frame in the run folder), `press <SDL key name> [steps]`, `pause`, `step N`, `resume`, `ping`, `quit`.
+  - `shot <name>` (PNG of the frame in the run folder), `press <SDL key name> [steps]`, `pause`, `step N`, `resume`, `speed N` (N logic steps a frame drawn, the same game; 1: real time), `ping`, `quit`.
 - Replay a run exactly: `--seed N --fixed-step --pause-at N` (same seed: same random draws, `NumberUtils::newSeed` for other generators; fixed step: one logic step per frame on a virtual clock; the game pauses itself at step N, before the agent acts).
 - Scripts: `bind:ska.dev` (`ska_scripting/src/scripts/ska.dev.miniska`): `reply`, `steps`, `states`, `shot`, `press`, `pause`, `resume`, `step` — for agent scripts only, never game content.
 - Frames (native): V-sync, else the game loop waits 16 ms a frame; `SKA_VSYNC=0` not paced (to measure), `SKA_VSYNC=wait` the wait without V-sync; `SKA_FIXED_STEP` not paced. The frames per second are logged every 5 s (`Frames : N per second`).
