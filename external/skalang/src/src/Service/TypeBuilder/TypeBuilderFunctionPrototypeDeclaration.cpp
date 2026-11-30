@@ -52,7 +52,11 @@ namespace ska {
 			// Link to the returned object type's own (class) symbol table, NOT to the symbol table of the node (which is
 			// the factory *function* table) : otherwise the current function would implement the factory function table,
 			// and inside its body, looking up the factory name would resolve to the factory object child table ("var X").
-			const auto& finalType = symbolType.value().back();
+			auto finalType = symbolType.value().back();
+			// It stays the object of that factory in what the calls of this function give (not linked : see above)
+			if (finalType == ExpressionType::OBJECT && finalType.symbolTable() == nullptr) {
+				return TypeHierarchy{ Type::Override(std::move(finalType), type.symbolTable()), static_cast<const ASTNode*>(nullptr) };
+			}
 			return TypeHierarchy{ finalType };
 		}
 

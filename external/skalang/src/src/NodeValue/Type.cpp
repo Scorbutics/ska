@@ -53,6 +53,11 @@ const ska::Type *ska::Type::getParentClass() const {
 }
 
 bool ska::Type::operator==(const Type& t) const {
+	// An array, a map : the types of its elements, whatever the variable or the function it comes from
+	if (m_type == t.m_type && (m_type == ExpressionType::ARRAY || m_type == ExpressionType::MAP)) {
+		return structuralEquality(t);
+	}
+
 	if (m_symbolTable != nullptr && t.m_symbolTable != nullptr) {
 		// An enum declaration (one compound type : its values) is not one of its values
 		if ((m_type == ExpressionType::ENUM || t.m_type == ExpressionType::ENUM) &&

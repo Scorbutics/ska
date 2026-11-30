@@ -701,3 +701,69 @@ TEST_CASE("[BytecodeInterpreter] match") {
 		CHECK_THROWS_WITH(Interpret("x = match [1]\nwhen [1] then 2\nelse 3\nend\n"), doctest::Contains("a match compares its value with \"==\""));
 	}
 }
+
+TEST_CASE("[BytecodeInterpreter] arrays and maps are compared by their elements, not by the variable they come from") {
+	SUBCASE("an array a function returned once is still an array") {
+		const auto result = Run(R"script(
+			names = ["a", "b"]
+			all = function(): string[] do
+				return names
+			end
+			first = function(list: string[]): string[] do
+				return [list[0]]
+			end
+			names = first(all())
+			out = names.size()
+		)script");
+		CHECK(result.nodeval<long>() == 1);
+	}
+	SUBCASE("errors : other elements") {
+		const auto objects = std::string{ "A = function(): var do\nreturn {\nx = 1\n}\nend\nB = function(): var do\nreturn {\ny = 1\n}\nend\n" };
+		CHECK_THROWS_WITH(Interpret(objects + "t = [A()]\nt = [B()]\n"), doctest::Contains("Unable to use operator \"=\""));
+		CHECK_THROWS_WITH(Interpret(objects + "t = [\"k\": A()]\nt = [\"k\": B()]\n"), doctest::Contains("Unable to use operator \"=\""));
+		CHECK_THROWS_WITH(Interpret("t = [1]\nt = [\"a\"]\n"), doctest::Contains("Unable to use operator \"=\""));
+	}
+}
+
+TEST_CASE("[BytecodeInterpreter] a function returning the object of a factory") {
+	const auto factory = std::string{ "Entry = function(at: int): var do\nreturn {\nindex = at\n}\nend\n" };
+	SUBCASE("its result is that object : assigned, given, its fields read") {
+		const auto result = Run(factory + R"script(
+			all = [:]: Entry()
+			pick = function(at: int): Entry() do
+				if all.has("a")
+					return all["a"]
+				end
+				return Entry(at)
+			end
+			twice = function(e: Entry()): int do
+				return 2 * e.index
+			end
+			current = Entry(1)
+			current = pick(5)
+			all["a"] = pick(7)
+			out = twice(current) + pick(0).index
+		)script");
+		CHECK(result.nodeval<long>() == 17);
+	}
+	SUBCASE("errors : another object") {
+		CHECK_THROWS_WITH(Interpret(factory + "Other = function(): var do\nreturn {\ny = 1\n}\nend\npick = function(): Entry() do\nreturn Entry(0)\nend\nx = Other()\nx = pick()\n"),
+			doctest::Contains("has already been declared"));
+	}
+}
+
+TEST_CASE("[BytecodeInterpreter] floats compared") {
+	const auto result = Run(R"script(
+		less = function(a: float, b: float): bool do
+			return a < b
+		end
+		out = 0
+		if 0.4 > 0.2 && 0.2 >= 0.2 && less(0.1, 0.5) && 0.5 <= 0.5 && 1.5 == 1.5 && 1.5 != 1.25
+			out = 1
+		end
+		if 0.2 > 0.4 || 0.1 >= 0.2 || less(0.5, 0.1) || 0.6 <= 0.5 || 1.5 == 1.25 || 1.5 != 1.5 || -0.5 > 0.0
+			out = 2
+		end
+	)script");
+	CHECK(result.nodeval<long>() == 1);
+}
