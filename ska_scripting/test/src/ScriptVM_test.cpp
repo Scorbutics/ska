@@ -48,12 +48,15 @@ namespace {
 		EmitterModule(ska::scripting::ScriptVM& vm, ska::scripting::EngineModule& engine) :
 			ska::lang::Module<ska::bytecode::Interpreter> { vm.modules(), "test.emitter", SKA_SCRIPTING_TEST_DIR "/scripts/test.emitter" },
 			m_builder(ska::BridgeBuilder<ska::bytecode::Interpreter> { m_bridge }) {
-			m_builder.bindField("emit", [&engine](std::vector<ska::NodeValue> params) {
+			m_builder.bindField("emit", [this, &vm, &engine](std::vector<ska::NodeValue> params) {
+				life = vm.context().life;
 				engine.emit(*params[0].nodeval<ska::StringShared>(), std::optional<ska::EntityId>{});
 				return ska::NodeValue{};
 			});
 			m_builder.generate();
 		}
+		// Of the script that emitted last
+		std::weak_ptr<void> life;
 	private:
 		ska::BridgeBuilder<ska::bytecode::Interpreter> m_builder;
 	};
@@ -452,4 +455,19 @@ TEST_CASE("[ScriptVM] reload : a script edited, the ones that import it, one tha
 	CHECK(test.vm.reload().error.empty());
 	CHECK(word() == "three!");
 	std::filesystem::remove_all(directory);
+}
+
+TEST_CASE("[ScriptVM] the life of a script ends with it, failed or not") {
+	auto test = ScriptingTest{};
+	auto emitter = EmitterModule{ test.vm, test.engine };
+	test.vm.declareEvent("test.emitted");
+	CHECK(test.vm.start(Script("life"), {}));
+	CHECK_FALSE(emitter.life.expired());
+	SUBCASE("it ends") {}
+	SUBCASE("it fails") {
+		test.savegame.setGameVariable("life_fails", 1);
+	}
+	test.vm.update(150);
+	CHECK(test.vm.suspendedScripts() == 0);
+	CHECK(emitter.life.expired());
 }

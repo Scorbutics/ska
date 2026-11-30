@@ -1,0 +1,12 @@
+# Waits, then ends or fails (life_fails)
+Engine = import "bind:ska.engine"
+Emitter = import "bind:test.emitter"
+
+run = function(args: string[]) do
+	Emitter.emit("test.emitted")
+	Engine.wait(100)
+	if Engine.variable("life_fails") == 1
+		list = []: string
+		Engine.log(list[3])
+	end
+end

@@ -44,6 +44,9 @@ namespace ska {
 			std::optional<EntityId> target;
 			// Text answered to the development console (Dev.reply), for a script started by the console
 			std::shared_ptr<std::string> reply;
+			// Given by the VM, gone with the script (ended, failed) : what a native function opened for it (ex : a screen) keeps
+			// it weakly, and closes when it expires
+			std::shared_ptr<void> life;
 		};
 
 		class DevModule;

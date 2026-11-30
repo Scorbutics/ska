@@ -139,6 +139,7 @@ bool ska::scripting::ScriptVM::startNow(PendingStart script) {
 			values = { NodeValue{ std::move(arguments) } };
 		}
 
+		script.context.life = std::make_shared<char>();
 		LOG_INFO << "Starting script \"" << script.context.name << "\"";
 		auto coroutine = runStep(script.context, [&]() {
 			return m_interpreter.start(m_executor, m_scriptCache, function, std::move(values));
