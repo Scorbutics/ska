@@ -59,22 +59,20 @@ bool ska::ScriptRefreshSystem::onKeyEvent(InputKeyEvent& ike) {
 
 			const auto& entities = m_scriptPositionSystem.getEntities();
 			// (Walking freely, the center of the entity can be on the block of the character it touches : the block in front
-			// is then beyond it. When nothing answers there : the nearest one just ahead, less than a block and a half away)
+			// is then beyond it : the nearest one just ahead, less than a block and a half away)
 			auto nearest = std::optional<EntityId>{};
-			auto nearestAhead = blockSize * 1.5F;
+			auto nearestAhead = blockSize * 2.F;
 			// (And against it, whatever it looks to : a tap along its side turned it. After what is in front and ahead)
 			auto touched = std::optional<EntityId>{};
 			auto touchedAt = blockSize * 0.65F;
-			auto answered = false;
+			auto inFront = std::vector<EntityId>{};
 			for (const auto& e : entities) {
 				const auto& scriptPc = m_entityManager.getComponent<PositionComponent>(e);
 				const auto scriptCenter = m_entityManager.hasComponent<HitboxComponent>(e) ?
 					PositionComponent::getCenterPosition(scriptPc, m_entityManager.getComponent<HitboxComponent>(e)) :
 					Point<float>{ static_cast<float>(scriptPc.x), static_cast<float>(scriptPc.y) };
 				if (static_cast<int>(scriptCenter.x) / blockSize == frontBlock.x && static_cast<int>(scriptCenter.y) / blockSize == frontBlock.y) {
-					auto ssc = m_entityManager.getComponent<ska::ScriptSleepComponent>(e);
-					startScript(std::move(ssc), e);
-					answered = true;
+					inFront.push_back(e);
 				}
 				const auto toX = scriptCenter.x - center.x;
 				const auto toY = scriptCenter.y - center.y;
@@ -85,16 +83,24 @@ bool ska::ScriptRefreshSystem::onKeyEvent(InputKeyEvent& ike) {
 					touched = e;
 					touchedAt = apart;
 				}
-				if (e != entityId && ahead > 0.F && ahead < nearestAhead && aside < blockSize * 0.5F) {
+				if (e != entityId && ahead > 0.F && ahead < blockSize * 1.5F && ahead + aside < nearestAhead && aside < blockSize * 0.5F) {
 					nearest = e;
-					nearestAhead = ahead;
+					nearestAhead = ahead + aside;
 				}
 			}
 
+			// The one it looks straight at first (its center can be on the edge of two blocks : the block in front is then the one beside) ;
+			// else those on the block in front, else what it touches
 			if (!nearest.has_value()) {
-				nearest = touched;
+				for (const auto e : inFront) {
+					auto ssc = m_entityManager.getComponent<ska::ScriptSleepComponent>(e);
+					startScript(std::move(ssc), e);
+				}
+				if (inFront.empty()) {
+					nearest = touched;
+				}
 			}
-			if (!answered && worldScripts.empty() && nearest.has_value()) {
+			if (worldScripts.empty() && nearest.has_value()) {
 				auto ssc = m_entityManager.getComponent<ska::ScriptSleepComponent>(*nearest);
 				startScript(std::move(ssc), *nearest);
 			}
