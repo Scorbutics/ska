@@ -32,6 +32,19 @@ ska::scripting::DevModule::DevModule(ScriptVM& vm) :
 		return NodeValue{};
 	});
 
+	m_builder.bindField("reload", [this](std::vector<NodeValue>) {
+		// Between two steps
+		m_vm.suspendUntil([]() { return true; }, [this]() {
+			const auto done = m_vm.reload();
+			auto text = std::string{ done.error.empty() ? std::to_string(done.scripts.size()) + " scripts reloaded" : "not reloaded : " + done.error };
+			for (const auto& script : done.scripts) {
+				text += "\n" + script;
+			}
+			return NodeValue{ std::make_shared<std::string>(std::move(text)) };
+		});
+		return NodeValue{};
+	});
+
 	m_builder.bindField("steps", [](std::vector<NodeValue>) {
 		return NodeValue{ static_cast<long>(DevConsole::get().steps()) };
 	});

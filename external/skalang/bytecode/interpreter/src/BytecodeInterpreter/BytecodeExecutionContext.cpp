@@ -1,3 +1,4 @@
+#include "Service/ScriptNameBuilder.h"
 #include <fstream>
 #include "Config/LoggerConfigLang.h"
 #include "Generator/BytecodeGenerator.h"
@@ -91,7 +92,7 @@ void ska::bytecode::ExecutionContext::generate(StatementParser& parser, Generato
 		if (name == nullptr) {
 			throw std::runtime_error("bad script id (key not found) : " + std::to_string(currentScriptId()));
 		}
-		auto file = std::ifstream { *name };
+		auto file = std::ifstream { ScriptNameSource(*name) };
 		auto scriptAst = parser.subParse(m_in.astCache, *name, file);
 		generator.generate(m_in, ScriptGenerationHelper{ m_in, *scriptAst });
 	} else {

@@ -112,6 +112,28 @@ namespace ska {
 			auto& console = DevConsole::get();
 			console.frame(m_stateHolder);
 
+			// Driven by the console (DevConsole::drive) : the steps its requests wait for, no drawing but the shots
+			if (console.driven() && !console.paused()) {
+				if (!console.busy()) {
+					console.idle();
+					m_frameStarted = false;
+					return;
+				}
+				for (auto k = 0U; k < 200U && console.busy() && !console.shotRequested(); k++) {
+					TimeUtils::advance(static_cast<unsigned int>(ti));
+					eventUpdate(static_cast<unsigned int>(ti));
+					FrameClock::logicUpdated();
+					// (A request answered during the step : its connection is gone at the next reading)
+				}
+				if (console.shotRequested()) {
+					FrameClock::drawing(1.F);
+					graphicUpdate(static_cast<unsigned int>(ti));
+				}
+				m_accumulatorReset = false;
+				m_frameStarted = false;
+				return;
+			}
+
 			// Paused by the console, or SKA_FIXED_STEP : the time moves only by logic steps (one per frame, or the steps
 			// asked when paused). Same steps, same seed (SKA_SEED) : same game.
 			if (console.paused() || TimeUtils::fixedStep() || console.speed() > 1) {

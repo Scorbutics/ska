@@ -38,6 +38,9 @@ ska::scripting::ScriptVM::ScriptVM(std::string standardLibraryPath) :
 	m_devModule = std::make_unique<DevModule>(*this);
 	addConsolePrelude("Dev = import \"bind:ska.dev\"");
 	DevConsole::get().setEvaluator(this);
+	if (const auto* watched = std::getenv("SKA_SCRIPT_RELOAD"); watched != nullptr && *watched == '1') {
+		m_watch = true;
+	}
 }
 
 ska::scripting::ScriptVM::Modules& ska::scripting::ScriptVM::WithStandardLibraryPath(Modules& modules, std::string standardLibraryPath) {
@@ -57,7 +60,7 @@ const ska::scripting::ScriptContext& ska::scripting::ScriptVM::context() const {
 }
 
 std::optional<std::size_t> ska::scripting::ScriptVM::compile(const std::string& scriptFile, bool quiet) {
-	const auto name = FileUtils::getCanonicalPath(scriptFile);
+	const auto name = ScriptNameLastVersion(FileUtils::getCanonicalPath(scriptFile));
 	auto compiled = m_compiledScripts.find(name);
 	if (compiled != m_compiledScripts.end()) {
 		return compiled->second;
@@ -70,7 +73,7 @@ std::optional<std::size_t> ska::scripting::ScriptVM::compile(const std::string& 
 
 	// A new version of a script file run by the console : its name, its file
 	const auto source = m_sources.find(name);
-	auto file = std::ifstream{ source != m_sources.end() ? source->second : name };
+	auto file = std::ifstream{ source != m_sources.end() ? source->second : ScriptNameSource(name) };
 	if (file.fail()) {
 		m_lastCompileError = "script file not found : \"" + scriptFile + "\"";
 		LOG_ERROR << "Script file not found : \"" << scriptFile << "\"";
@@ -187,6 +190,12 @@ void ska::scripting::ScriptVM::startPendingScripts() {
 void ska::scripting::ScriptVM::update(unsigned int elapsedTime) {
 	m_time += elapsedTime;
 
+	m_watchTime += elapsedTime;
+	if (m_watch && m_watchTime >= 500) {
+		m_watchTime = 0;
+		reload();
+	}
+
 	// Scripts suspended during this update are resumed at the next one
 	auto toResume = std::vector<RunningScript*>{};
 	for (auto& script : m_suspended) {
@@ -266,6 +275,115 @@ void ska::scripting::ScriptVM::start(const ScriptSleepComponent& script, EntityI
 	context.name = script.name;
 	context.origin = origin;
 	start(script.name, script.args, std::move(context));
+}
+
+/* Reload */
+
+namespace {
+	// The scripts a script file imports
+	std::vector<std::string> Imports(const std::string& path) {
+		static const auto line = std::regex{ "import\\s+\"([^\"]+)\"" };
+		auto file = std::ifstream{ path };
+		const auto text = std::string{ std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{} };
+		auto result = std::vector<std::string>{};
+		for (auto it = std::sregex_iterator{ text.begin(), text.end(), line }; it != std::sregex_iterator{}; ++it) {
+			try {
+				result.push_back(ska::ScriptNameSource(ska::ScriptNameDeduce(path, (*it)[1].str())));
+			} catch (std::exception&) {
+				// An unknown namespace : its compilation tells it
+			}
+		}
+		return result;
+	}
+}
+
+bool ska::scripting::ScriptVM::remember(const std::string& path) {
+	auto error = std::error_code{};
+	const auto written = std::filesystem::last_write_time(path, error);
+	if (error) {
+		return false;
+	}
+	const auto [known, added] = m_written.emplace(path, written);
+	// (Seen for the first time : edited since the game runs, or not)
+	const auto changed = added ? written > m_begin : known->second != written;
+	known->second = written;
+	return changed;
+}
+
+ska::scripting::ScriptVM::Reload ska::scripting::ScriptVM::reload() {
+	auto result = Reload{};
+	if (m_scriptRunning) {
+		result.error = "a script is running";
+		return result;
+	}
+	// The scripts in use (those that did not compile too), with what they import
+	auto paths = std::unordered_set<std::string>{};
+	auto todo = std::vector<std::string>{};
+	for (const auto& [name, index] : m_compiledScripts) {
+		todo.push_back(ScriptNameSource(name));
+	}
+	for (const auto& name : m_failedScripts) {
+		todo.push_back(ScriptNameSource(name));
+	}
+	const auto standard = FileUtils::getCanonicalPath(ScriptNameStandardLibraryPath());
+	auto importers = std::unordered_map<std::string, std::vector<std::string>>{};
+	while (!todo.empty()) {
+		const auto path = std::move(todo.back());
+		todo.pop_back();
+		// (The templates, the code sent by the console)
+		if (path.compare(0, standard.size(), standard) == 0 || path.find("/eval_") != std::string::npos || !std::ifstream{ path }.good() || !paths.insert(path).second) {
+			continue;
+		}
+		for (auto& imported : Imports(path)) {
+			importers[imported].push_back(path);
+			todo.push_back(std::move(imported));
+		}
+	}
+	auto changed = std::vector<std::string>{};
+	for (const auto& path : paths) {
+		if (remember(path)) {
+			changed.push_back(path);
+		}
+	}
+	if (changed.empty()) {
+		return result;
+	}
+	// And all that imports them
+	auto affected = std::unordered_set<std::string>{ changed.begin(), changed.end() };
+	while (!changed.empty()) {
+		const auto path = std::move(changed.back());
+		changed.pop_back();
+		for (const auto& importer : importers[path]) {
+			if (affected.insert(importer).second) {
+				changed.push_back(importer);
+			}
+		}
+	}
+	// (The code of the console that imports them : compiled again)
+	m_consoleCode.clear();
+	const auto before = ScriptNameVersions();
+	m_versions++;
+	for (const auto& path : affected) {
+		ScriptNameVersions()[path] = path + "~r" + std::to_string(m_versions);
+	}
+	// All compiled now : one that does not, the old ones stay
+	for (const auto& path : affected) {
+		if (!compile(path, true).has_value()) {
+			result.error = m_lastCompileError;
+			break;
+		}
+		result.scripts.push_back(path);
+	}
+	if (!result.error.empty()) {
+		ScriptNameVersions() = before;
+		result.scripts.clear();
+		LOG_ERROR << "Reload : the scripts stay as they were : " << result.error;
+		return result;
+	}
+	for (const auto& path : result.scripts) {
+		LOG_INFO << "Reload : \"" << path << "\"";
+	}
+	return result;
 }
 
 /* Synchronous calls */
@@ -463,10 +581,16 @@ void ska::scripting::ScriptVM::eval(const std::string& code, DevReplier reply) {
 		reply(ok ? DevReply::Value(text) : DevReply::Error(text));
 	};
 
+	if (const auto known = m_consoleCode.find(code); known != m_consoleCode.end()) {
+		start(known->second, {}, context, ended);
+		return;
+	}
+
 	// One line : maybe an expression, its value is the answer
 	if (code.find('\n') == std::string::npos) {
 		const auto expression = writeConsoleScript("run = function(args: string[]): string do\nreturn ((" + code + "): string)\nend\n");
 		if (compile(expression, true).has_value()) {
+			m_consoleCode[code] = expression;
 			start(expression, {}, context, ended);
 			return;
 		}
@@ -489,6 +613,7 @@ void ska::scripting::ScriptVM::eval(const std::string& code, DevReplier reply) {
 		reply(DevReply::Error("does not compile : " + error));
 		return;
 	}
+	m_consoleCode[code] = statements;
 	start(statements, {}, context, ended);
 }
 

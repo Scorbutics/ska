@@ -98,6 +98,17 @@ namespace ska {
 			// a new version gets a new name, "<path>~<version>", in the same directory for its relative imports)
 			void run(const std::string& file, std::vector<std::string> arguments, DevReplier reply) override;
 
+			// The script files edited since they were read (and the scripts that import them) are compiled again : what is started or called
+			// after that is the new version ; what runs goes on with the old one, the hooks too. The state kept by a script starts again.
+			// A version that does not compile is told and the old one stays. Not the templates of the native modules. Between two steps only.
+			struct Reload {
+				std::vector<std::string> scripts;
+				std::string error;
+			};
+			Reload reload();
+			// SKA_SCRIPT_RELOAD=1 : done by itself, the files watched twice a second
+			void watch(bool active) { m_watch = active; }
+
 			/* Synchronous calls : the engine asks a script for a value (ex : a formula, a decision) */
 
 			// Calls an exported function of a script file and returns its value, right away.
@@ -225,6 +236,13 @@ namespace ska {
 			};
 			std::unordered_map<std::string, ConsoleRun> m_consoleRuns;
 			std::unordered_map<std::string, std::string> m_sources;
+			// Reload : when each script file was written, as it was read
+			bool remember(const std::string& path);
+			std::unordered_map<std::string, std::filesystem::file_time_type> m_written;
+			const std::filesystem::file_time_type m_begin = std::filesystem::file_time_type::clock::now();
+			std::size_t m_versions = 0;
+			bool m_watch = false;
+			unsigned int m_watchTime = 0;
 			std::vector<std::unique_ptr<RunningScript>> m_suspended;
 			std::vector<PendingStart> m_pendingStarts;
 			bool m_scriptRunning = false;
@@ -237,6 +255,8 @@ namespace ska {
 			std::string m_lastCompileError;
 			std::vector<std::string> m_consolePrelude;
 			std::size_t m_consoleScripts = 0;
+			// The code already sent : its script (a bot sends the same again and again)
+			std::unordered_map<std::string, std::string> m_consoleCode;
 			std::unique_ptr<DevModule> m_devModule;
 		};
 

@@ -18,6 +18,7 @@
 #define SKA_DEV_CONSOLE_SOCKET 1
 #include <cerrno>
 #include <fcntl.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
@@ -378,6 +379,9 @@ void ska::DevConsole::dispatch(const std::string& line, std::size_t id) {
 	} else if (command == "speed") {
 		setSpeed(parts.size() > 1 ? static_cast<unsigned int>(std::max(1, std::atoi(parts[1].c_str()))) : 1U);
 		reply(DevReply::Value("speed " + std::to_string(m_speed)));
+	} else if (command == "drive") {
+		drive(parts.size() < 2 || parts[1] != "0");
+		reply(DevReply::Value(m_driven ? "driven" : "not driven"));
 	} else if (command == "pause") {
 		pause();
 		reply(DevReply::Value("paused"));
@@ -395,7 +399,7 @@ void ska::DevConsole::dispatch(const std::string& line, std::size_t id) {
 			m_waitingSteps.push_back(WaitingSteps{ target, reply });
 		}
 	} else {
-		reply(DevReply::Error("unknown command \"" + command + "\" (ping, quit, eval, run, shot, press, pause, resume, step, speed)"));
+		reply(DevReply::Error("unknown command \"" + command + "\" (ping, quit, eval, run, shot, press, pause, resume, step, speed, drive)"));
 	}
 }
 
@@ -410,7 +414,7 @@ void ska::DevConsole::resume() {
 	if (m_paused) {
 		m_paused = false;
 		m_stepsToRun = 0;
-		if (m_speed == 1) {
+		if (m_speed == 1 && !m_driven) {
 			TimeUtils::unfreeze();
 		}
 	}
@@ -420,9 +424,32 @@ void ska::DevConsole::setSpeed(unsigned int speed) {
 	m_speed = std::clamp(speed, 1U, 1000U);
 	if (m_speed > 1) {
 		TimeUtils::freeze();
-	} else if (!m_paused) {
+	} else if (!m_paused && !m_driven) {
 		TimeUtils::unfreeze();
 	}
+}
+
+void ska::DevConsole::drive(const bool active) {
+	m_driven = active;
+	if (m_driven) {
+		TimeUtils::freeze();
+	} else if (!m_paused && m_speed == 1) {
+		TimeUtils::unfreeze();
+	}
+}
+
+bool ska::DevConsole::busy() const {
+	return std::any_of(m_connections.begin(), m_connections.end(), [](const auto& connection) { return connection->fd >= 0 && connection->waiting; });
+}
+
+void ska::DevConsole::idle() const {
+#if defined(SKA_DEV_CONSOLE_SOCKET)
+	auto sources = std::vector<pollfd>{ pollfd{ m_listener, POLLIN, 0 } };
+	for (const auto& connection : m_connections) {
+		sources.push_back(pollfd{ connection->fd, POLLIN, 0 });
+	}
+	::poll(sources.data(), sources.size(), 10);
+#endif
 }
 
 void ska::DevConsole::step(unsigned int steps) {

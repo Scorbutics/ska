@@ -418,3 +418,38 @@ TEST_CASE("[ScriptVM] console run : a script file changed since its last run is 
 	}
 	std::filesystem::remove_all(directory);
 }
+
+TEST_CASE("[ScriptVM] reload : a script edited, the ones that import it, one that does not compile") {
+	auto test = ScriptingTest{};
+	const auto directory = std::filesystem::temp_directory_path() / ("ska-reload-" + std::to_string(::getpid()));
+	std::filesystem::create_directories(directory);
+	const auto write = [&directory](const std::string& name, const std::string& body, int seconds) {
+		std::ofstream{ directory / name } << body;
+		std::filesystem::last_write_time(directory / name, std::filesystem::file_time_type::clock::now() + std::chrono::seconds(seconds));
+	};
+	const auto user = (directory / "user.miniska").string();
+	const auto word = [&test, &user]() { return test.vm.call<std::string>(user, "word"); };
+	write("inner.miniska", "word = function() : string do return \"one\" end\n", 1);
+	write("user.miniska", "Inner = import \"inner\"\nword = function() : string do return Inner.word() + \"!\" end\n", 1);
+	CHECK(word() == "one!");
+	// (It is known from now on)
+	test.vm.reload();
+	CHECK(word() == "one!");
+	CHECK(test.vm.reload().scripts.empty());
+
+	write("inner.miniska", "word = function() : string do return \"two\" end\n", 5);
+	CHECK(word() == "one!");
+	CHECK(test.vm.reload().scripts.size() == 2);
+	CHECK(word() == "two!");
+
+	write("inner.miniska", "word = function() : string do return nope() end\n", 9);
+	const auto broken = test.vm.reload();
+	CHECK(broken.scripts.empty());
+	CHECK(!broken.error.empty());
+	CHECK(word() == "two!");
+
+	write("inner.miniska", "word = function() : string do return \"three\" end\n", 14);
+	CHECK(test.vm.reload().error.empty());
+	CHECK(word() == "three!");
+	std::filesystem::remove_all(directory);
+}

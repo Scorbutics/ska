@@ -20,6 +20,12 @@ namespace ska {
 	// "bind:<name>" scripts read from a file instead of a native binding (ex : a checker compiling scripts with the templates of the bindings)
 	std::unordered_map<std::string, std::string>& ScriptNameBindingAliases();
 
+	// The scripts reloaded (edited while the program runs) : the name of their last version, by their path : "<path>~<number>", in the same
+	// directory for its relative imports. An import finds the last version ; the file of a version is ScriptNameSource
+	std::unordered_map<std::string, std::string>& ScriptNameVersions();
+	const std::string& ScriptNameLastVersion(const std::string& path);
+	std::string ScriptNameSource(const std::string& name);
+
 	//Execution relative path (based on current working directory)
 	inline std::string ScriptNameCurrentWorkingDirectory(const std::string& scriptCalled) {
 		return FileUtils::getCanonicalPath(FileUtils::getCurrentDirectory() + "/" + scriptCalled + "." SKALANG_SCRIPT_EXT );

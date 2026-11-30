@@ -3,6 +3,9 @@
 
 # Adds a line to the answer of the console request that started this script
 reply = function(text: string) do end
+# The scripts edited since they were read, and those that import them, are compiled again : what is started after that is the new
+# version (what runs goes on with the old one). One that does not compile : the old ones stay, its error is the answer
+reload = function() : string do return "" end
 # Logic steps since the start of the game (60 per second)
 steps = function() : int do return 0 end
 # The current states, ex : "WorldState > StateMap"

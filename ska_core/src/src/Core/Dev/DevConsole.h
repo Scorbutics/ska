@@ -81,6 +81,14 @@ namespace ska {
 		   the same, only drawn less often). 1 : back to the real time. SKA_SPEED=N : from the start */
 		void setSpeed(unsigned int speed);
 		unsigned int speed() const { return m_speed; }
+		/* Driven (the bots) : the logic runs as fast as it can while a request waits for its answer, and stops between two requests ; a
+		   frame is drawn for a shot only */
+		void drive(bool active);
+		bool driven() const { return m_driven; }
+		// A request waits for its answer
+		bool busy() const;
+		// Waits (a few ms) for a request
+		void idle() const;
 		// GameCore, when paused : true when a step is to be done (and counts it)
 		bool takeStep();
 
@@ -131,6 +139,7 @@ namespace ska {
 		std::string m_states;
 		bool m_paused = false;
 		unsigned int m_speed = 1;
+		bool m_driven = false;
 		unsigned int m_stepsToRun = 0;
 		std::vector<WaitingSteps> m_waitingSteps;
 		std::vector<Shot> m_shots;
