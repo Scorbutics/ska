@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 
 #include "../Rectangle.h"
 #include "../Point.h"
@@ -64,6 +65,8 @@ namespace ska {
 
 		// A part of the image of a texture (in its own pixels, whatever the size it is resized to ; fractions allowed : the
 		// pixels around it blend in, linear filtering) stretched over a rectangle of the screen
+		// A part of an image at a place of the screen, each of its corners with its alpha (top left, top right, bottom right, bottom left)
+		virtual void renderFaded(const Texture&, int, int, const Rectangle&, const std::uint8_t (&)[4]) const {}
 		virtual void renderRegion(const Texture&, float, float, float, float, const Rectangle&) const {}
 
 		virtual SDL_Texture* createTextureFromSurface(const SDLSurface& surface) const = 0;

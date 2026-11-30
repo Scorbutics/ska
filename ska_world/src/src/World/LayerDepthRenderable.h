@@ -12,6 +12,7 @@
 
 namespace ska {
 	class Texture;
+	struct TilesetBlend;
 	class DrawableContainer;
 
 	// A layer of a map drawn by the depth of its tiles (TileProperties::base) : its flat tiles in one drawing under the
@@ -23,7 +24,7 @@ namespace ska {
 	public:
 		// bases : the base of each block of the layer (TileProperties::base, -1 for a flat tile or none)
 		// origin : where the layer is in the world (pixels) : the rows are sorted by their row in the world
-		LayerDepthRenderable(Vector2<TileAnimation*> blocks, const Vector2<int>& bases, const Texture& tileset, unsigned int blockSize, int flatPriority, int basePriority, Point<int> origin = {});
+		LayerDepthRenderable(Vector2<TileAnimation*> blocks, const Vector2<int>& bases, const Texture& tileset, unsigned int blockSize, int flatPriority, int basePriority, Point<int> origin = {}, const TilesetBlend* blend = nullptr);
 		void graphicUpdate(const Rectangle& cameraPos, DrawableContainer& drawables) override;
 		~LayerDepthRenderable() override = default;
 
@@ -31,7 +32,7 @@ namespace ska {
 		// The standing tiles of one base row
 		class BaseRow : public DrawableFixedPriority {
 		public:
-			BaseRow(const Texture& tileset, unsigned int blockSize) : m_tileset(&tileset), m_blockSize(blockSize) {}
+			BaseRow(const Texture& tileset, unsigned int blockSize, Point<int> origin, const TilesetBlend* blend) : m_tileset(&tileset), m_blockSize(blockSize), m_origin(origin), m_blend(blend) {}
 			// block : its position in the world
 			void add(Point<int> block, TileAnimation* animation) { m_tiles.push_back({ block, animation }); }
 			bool empty() const { return m_tiles.empty(); }
@@ -42,6 +43,9 @@ namespace ska {
 		private:
 			const Texture* m_tileset;
 			unsigned int m_blockSize;
+			// (The block of the world the map starts at)
+			Point<int> m_origin;
+			const TilesetBlend* m_blend;
 			Rectangle m_camera{};
 			std::vector<std::pair<Point<int>, TileAnimation*>> m_tiles;
 		};

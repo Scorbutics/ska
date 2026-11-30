@@ -1,10 +1,11 @@
 #include "LayerDepthRenderable.h"
+#include "TilesetBlend.h"
 #include "Core/Draw/DrawableContainer.h"
 #include "Core/Draw/Renderer.h"
 #include "Graphic/Texture.h"
 #include "Base/Values/Numbers/NumberUtils.h"
 
-ska::LayerDepthRenderable::LayerDepthRenderable(Vector2<TileAnimation*> blocks, const Vector2<int>& bases, const Texture& tileset, const unsigned int blockSize, const int flatPriority, const int basePriority, const Point<int> origin) :
+ska::LayerDepthRenderable::LayerDepthRenderable(Vector2<TileAnimation*> blocks, const Vector2<int>& bases, const Texture& tileset, const unsigned int blockSize, const int flatPriority, const int basePriority, const Point<int> origin, const TilesetBlend* blend) :
 	m_blockSize(blockSize) {
 	const auto width = blocks.lineSize();
 	const auto height = width == 0 ? 0 : blocks.size() / width;
@@ -16,7 +17,7 @@ ska::LayerDepthRenderable::LayerDepthRenderable(Vector2<TileAnimation*> blocks, 
 			flat.push_back(base < 0 ? blocks[x][y] : nullptr);
 		}
 	}
-	m_flat = std::make_unique<LayerMonoRenderable>(std::move(flat), tileset, blockSize, origin);
+	m_flat = std::make_unique<LayerMonoRenderable>(std::move(flat), tileset, blockSize, origin, blend);
 	m_flat->setPriority(flatPriority);
 
 	// A row per base row (an object may stand under the bottom of the map : its rows are there too)
@@ -30,7 +31,7 @@ ska::LayerDepthRenderable::LayerDepthRenderable(Vector2<TileAnimation*> blocks, 
 	}
 	m_rows.reserve(lowest);
 	for (auto row = 0u; row < lowest; row++) {
-		m_rows.emplace_back(tileset, blockSize);
+		m_rows.emplace_back(tileset, blockSize, Point<int>{ origin.x / static_cast<int>(blockSize), origin.y / static_cast<int>(blockSize) }, blend);
 		m_rows.back().ground = basePriority + origin.y + static_cast<int>(row * blockSize);
 	}
 	for (auto y = 0u; y < height; y++) {
@@ -69,5 +70,8 @@ void ska::LayerDepthRenderable::BaseRow::render(Renderer& renderer) const {
 		}
 		const auto* clip = animation->animated ? &animation->animation.getCurrentFrame() : &animation->animation.getOffsetBase();
 		renderer.render(*m_tileset, x, y, clip, 0, nullptr);
+		if (m_blend != nullptr) {
+			m_blend->render(renderer, { block.x - m_origin.x, block.y - m_origin.y }, x, y, *clip);
+		}
 	}
 }

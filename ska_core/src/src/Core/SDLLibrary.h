@@ -75,6 +75,7 @@ namespace ska {
 		SDL_CREATE_GPU_SHADER,
 		SDL_RELEASE_GPU_SHADER,
 		SDL_CREATE_GPU_RENDER_STATE,
+		SDL_RENDER_GEOMETRY,
 		SDL_SET_GPU_RENDER_STATE,
 		SDL_SET_GPU_RENDER_STATE_FRAGMENT_UNIFORMS,
 		SDL_DESTROY_GPU_RENDER_STATE,
@@ -145,6 +146,7 @@ namespace ska {
 	SKA_SDL_LIB_CALLS_DEFINE(SDL_CREATE_GPU_SHADER, SDL_GPUShader*(SDL_GPUDevice*, const SDL_GPUShaderCreateInfo*));
 	SKA_SDL_LIB_CALLS_DEFINE(SDL_RELEASE_GPU_SHADER, void(SDL_GPUDevice*, SDL_GPUShader*));
 	SKA_SDL_LIB_CALLS_DEFINE(SDL_CREATE_GPU_RENDER_STATE, SDL_GPURenderState*(SDL_Renderer*, const SDL_GPURenderStateCreateInfo*));
+	SKA_SDL_LIB_CALLS_DEFINE(SDL_RENDER_GEOMETRY, bool(SDL_Renderer*, SDL_Texture*, const SDL_Vertex*, int, const int*, int));
 	SKA_SDL_LIB_CALLS_DEFINE(SDL_SET_GPU_RENDER_STATE, bool(SDL_Renderer*, SDL_GPURenderState*));
 	SKA_SDL_LIB_CALLS_DEFINE(SDL_SET_GPU_RENDER_STATE_FRAGMENT_UNIFORMS, bool(SDL_GPURenderState*, Uint32, const void*, Uint32));
 	SKA_SDL_LIB_CALLS_DEFINE(SDL_DESTROY_GPU_RENDER_STATE, void(SDL_GPURenderState*));
@@ -214,6 +216,7 @@ namespace ska {
 		SKA_SDL_DYN_LIB_NAME_ENTRY(SDL_CREATE_GPU_SHADER),
 		SKA_SDL_DYN_LIB_NAME_ENTRY(SDL_RELEASE_GPU_SHADER),
 		SKA_SDL_DYN_LIB_NAME_ENTRY(SDL_CREATE_GPU_RENDER_STATE),
+		SKA_SDL_DYN_LIB_NAME_ENTRY(SDL_RENDER_GEOMETRY),
 		SKA_SDL_DYN_LIB_NAME_ENTRY(SDL_SET_GPU_RENDER_STATE),
 		SKA_SDL_DYN_LIB_NAME_ENTRY(SDL_SET_GPU_RENDER_STATE_FRAGMENT_UNIFORMS),
 		SKA_SDL_DYN_LIB_NAME_ENTRY(SDL_DESTROY_GPU_RENDER_STATE),
@@ -306,6 +309,9 @@ namespace ska {
 		}
 		inline int renderCopyF(SDL_Renderer& renderer, SDL_Texture& texture, const SDL_FRect& src, const SDL_FRect& dst) const {
 			return Result(callSDL(SDL_RENDER_COPY)(&renderer, &texture, &src, &dst));
+		}
+		inline int renderGeometry(SDL_Renderer& renderer, SDL_Texture& texture, const SDL_Vertex* vertices, int count, const int* indices, int indexCount) const {
+			return Result(callSDL(SDL_RENDER_GEOMETRY)(&renderer, &texture, vertices, count, indices, indexCount));
 		}
 		inline int renderCopyEx(SDL_Renderer& renderer, SDL_Texture& texture, const SDL_Rect* src, const SDL_Rect* dst, double angle, const SDL_Point* center, SDL_FlipMode flip) const {
 			const auto floatSrc = src == nullptr ? SDL_FRect{} : ToFloat(*src);

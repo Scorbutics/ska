@@ -4,6 +4,7 @@
 #include "TilesetCorrespondanceMapper.h"
 #include "TilesetLoader.h"
 #include "TilesetEvent.h"
+#include "TilesetBlend.h"
 
 namespace ska {
 	struct Tile;
@@ -29,6 +30,10 @@ namespace ska {
 		unsigned int getTileSize() const;
 		const TilesetEvent& getTilesetEvent() const;
 
+		// Its other images (TilesetBlend) ; nullptr : none. Given before the map is loaded
+		void setBlend(std::unique_ptr<TilesetBlend> blend) { m_blend = std::move(blend); }
+		const TilesetBlend* getBlend() const { return m_blend.get(); }
+
 		void setPropertiesBitMask(std::size_t x, std::size_t y, unsigned int bitmask);
 
 	private:
@@ -38,6 +43,7 @@ namespace ska {
 		TilesetRenderable m_renderable;
 		TilesetEvent m_event;
 		Vector2<Tile> m_blocks{};
+		std::unique_ptr<TilesetBlend> m_blend;
 	};
 	using TilesetPtr = std::unique_ptr<Tileset>;
 }

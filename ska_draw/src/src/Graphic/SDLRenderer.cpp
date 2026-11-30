@@ -1,3 +1,4 @@
+#include <array>
 #include "Graphic/__internalConfig/LoggerConfig.h"
 #include "Core/Exceptions/IllegalArgumentException.h"
 #include "Core/Exceptions/ExceptionTrigger.h"
@@ -387,6 +388,29 @@ void ska::SDLRenderer::render(const Texture& t, int posX, int posY, Rectangle co
 		}
 		sdl.setTextureBlendMode(*texture, blendMode);
 	}
+}
+
+void ska::SDLRenderer::renderFaded(const Texture& t, const int x, const int y, const Rectangle& clip, const std::uint8_t (&alphas)[4]) const {
+	auto instance = t.getInstance();
+	if (instance == nullptr) {
+		return;
+	}
+	instance->load(*this);
+	const auto width = static_cast<float>(t.getWidth());
+	const auto height = static_cast<float>(t.getHeight());
+	if (instance->m_texture == nullptr || width <= 0.F || height <= 0.F) {
+		return;
+	}
+	auto vertices = std::array<SDL_Vertex, 4>{};
+	for (auto k = 0U; k < 4U; k++) {
+		const auto right = k == 1U || k == 2U ? clip.w : 0;
+		const auto bottom = k >= 2U ? clip.h : 0;
+		vertices[k].position = SDL_FPoint{ static_cast<float>(x + right), static_cast<float>(y + bottom) };
+		vertices[k].tex_coord = SDL_FPoint{ static_cast<float>(clip.x + right) / width, static_cast<float>(clip.y + bottom) / height };
+		vertices[k].color = SDL_FColor{ 1.F, 1.F, 1.F, static_cast<float>(alphas[k]) / 255.F };
+	}
+	constexpr int Indices[6] = { 0, 1, 2, 0, 2, 3 };
+	SDLLibrary::get().renderGeometry(*m_renderer, *instance->m_texture, vertices.data(), 4, Indices, 6);
 }
 
 void ska::SDLRenderer::renderRegion(const Texture& t, const float x, const float y, const float w, const float h, const Rectangle& destination) const {

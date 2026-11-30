@@ -44,7 +44,7 @@ std::vector<ska::LayerRenderablePtr> ska::TileWorldLoaderAggregate::loadGraphics
 			bases.push_back(base < 0 && tile.has_value() && index >= m_layerFixed ? 0 : base);
 		}
 		renderables.push_back(std::make_unique<LayerDepthRenderable>(loader.loadAnimations(tileset), bases, tileset.getTexture(), blockSize,
-			FlatLayersPriority + static_cast<int>(index), m_sortedLayersPriority + static_cast<int>(index), origin));
+			FlatLayersPriority + static_cast<int>(index), m_sortedLayersPriority + static_cast<int>(index), origin, tileset.getBlend()));
 	}
 	return renderables;
 }

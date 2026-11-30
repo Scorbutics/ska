@@ -1,14 +1,16 @@
 #include "World/__internalConfig/LoggerConfig.h"
 #include "TileWorld.h"
 #include "LayerMonoRenderable.h"
+#include "TilesetBlend.h"
 #include "Core/Draw/Renderer.h"
 #include "Core/Draw/DrawableContainer.h"
 
-ska::LayerMonoRenderable::LayerMonoRenderable(Vector2<TileAnimation*> block, const Texture& tileset, const unsigned int blockSize, const Point<int> origin) :
+ska::LayerMonoRenderable::LayerMonoRenderable(Vector2<TileAnimation*> block, const Texture& tileset, const unsigned int blockSize, const Point<int> origin, const TilesetBlend* blend) :
 	m_tileSize(blockSize),
 	m_origin(origin),
 	m_animations(std::move(block)),
 	m_tileset(tileset),
+	m_blend(blend),
 	m_width(m_animations.lineSize() * m_tileSize),
 	m_height(m_width == 0 ? 0 : (m_animations.size() / m_animations.lineSize()) * m_tileSize ) {
 }
@@ -39,6 +41,9 @@ void ska::LayerMonoRenderable::render(Renderer& renderer) const {
 			if (a != nullptr) {
 				auto* currentClip = a->animated ? &a->animation.getCurrentFrame() : &a->animation.getOffsetBase();
 				renderer.render(m_tileset, i * size - cameraX, j * size - cameraY, currentClip, 0, nullptr);
+				if (m_blend != nullptr) {
+					m_blend->render(renderer, { i, j }, i * size - cameraX, j * size - cameraY, *currentClip);
+				}
 			}
 		}
 	}
