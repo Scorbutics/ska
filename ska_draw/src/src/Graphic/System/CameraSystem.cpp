@@ -80,6 +80,9 @@ void ska::CameraSystem::focusOn(Rectangle& pos, const EntityId* entityId) {
 		m_cameraRect.y += (hc.height + hc.yOffset) / 2;
 	}
 
+	if (!m_strategy->bounded()) {
+		return;
+	}
 	if (m_cameraRect.x < 0) {
 		m_cameraRect.x = 0;
 	} else if (static_cast<unsigned int>(m_cameraRect.x + m_cameraRect.w) > m_worldW) {

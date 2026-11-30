@@ -23,8 +23,8 @@ void ska::LayerMonoRenderable::graphicUpdate(const Rectangle& cameraPos, Drawabl
 void ska::LayerMonoRenderable::render(Renderer& renderer) const {
 	// The camera from the corner of the layer (negative : the layer starts further right or down on the screen)
 	const auto size = static_cast<int>(m_tileSize);
-	const auto cameraX = static_cast<int>(NumberUtils::absolute(m_lastCameraPos.x)) - m_origin.x;
-	const auto cameraY = static_cast<int>(NumberUtils::absolute(m_lastCameraPos.y)) - m_origin.y;
+	const auto cameraX = m_lastCameraPos.x - m_origin.x;
+	const auto cameraY = m_lastCameraPos.y - m_origin.y;
 	if (size == 0 || cameraX + m_lastCameraPos.w < 0 || cameraY + m_lastCameraPos.h < 0) {
 		return;
 	}
