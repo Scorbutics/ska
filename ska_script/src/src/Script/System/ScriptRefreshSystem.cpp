@@ -45,7 +45,7 @@ bool ska::ScriptRefreshSystem::onKeyEvent(InputKeyEvent& ike) {
 			const auto center = PositionComponent::getCenterPosition(pc, hc);
 			const auto look = PhysicUtils::getMovement(dac.state, 1.F);
 			const auto lookVector = Point<float>::cartesian(look.power, look.angle);
-			const auto frontBlock = Point<int>{ static_cast<int>(center.x) / blockSize + static_cast<int>(std::lround(lookVector.x)),
+			const auto frontBlock = Point<int>{ (static_cast<int>(center.x) + sac.standsAside) / blockSize + static_cast<int>(std::lround(lookVector.x)),
 				static_cast<int>(center.y) / blockSize + static_cast<int>(std::lround(lookVector.y)) };
 			const auto frontPos = Point<int>{ frontBlock.x * blockSize + blockSize / 2, frontBlock.y * blockSize + blockSize / 2 };
 			const auto oldCenterPos = Point<int>(sac.lastBlockPos);
