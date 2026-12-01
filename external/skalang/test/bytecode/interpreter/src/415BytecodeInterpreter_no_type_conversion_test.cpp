@@ -30,7 +30,7 @@ TEST_CASE("[BytecodeInterpreter] no type conversion array") {
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
 	auto firstCellValue = res.nodeval<ska::NodeValueArray>();
-	CHECK((*firstCellValue)[0].nodeval<long>() == 3L);
+	CHECK((*firstCellValue)[0].nodeval<ska::Integer>() == ska::Integer{ 3 });
 }
 
 TEST_CASE("[BytecodeInterpreter] no type conversion array + array") {
@@ -41,10 +41,10 @@ TEST_CASE("[BytecodeInterpreter] no type conversion array + array") {
 	auto res = interpreted->variable(0);
 	auto firstCellValue = res.nodeval<ska::NodeValueArray>();
   CHECK(firstCellValue->size() == 4);
-  CHECK((*firstCellValue)[0].nodeval<long>() == 3L);
-  CHECK((*firstCellValue)[1].nodeval<long>() == 7L);
-  CHECK((*firstCellValue)[2].nodeval<long>() == 12L);
-  CHECK((*firstCellValue)[3].nodeval<long>() == 25L);
+  CHECK((*firstCellValue)[0].nodeval<ska::Integer>() == ska::Integer{ 3 });
+  CHECK((*firstCellValue)[1].nodeval<ska::Integer>() == ska::Integer{ 7 });
+  CHECK((*firstCellValue)[2].nodeval<ska::Integer>() == ska::Integer{ 12 });
+  CHECK((*firstCellValue)[3].nodeval<ska::Integer>() == ska::Integer{ 25 });
 }
 
 TEST_CASE("[BytecodeInterpreter] no type conversion int - int") {
@@ -53,7 +53,7 @@ TEST_CASE("[BytecodeInterpreter] no type conversion int - int") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	auto firstCellValue = res.nodeval<long>();
+	auto firstCellValue = res.nodeval<ska::Integer>();
 	CHECK(firstCellValue == -1);
 }
 
@@ -75,7 +75,7 @@ TEST_CASE("[BytecodeInterpreter] no type conversion array - array") {
 	auto res = interpreted->variable(0);
 	auto firstCellValue = res.nodeval<ska::NodeValueArray>();
   CHECK(firstCellValue->size() == 1);
-  CHECK((*firstCellValue)[0].nodeval<long>() == 11L);
+  CHECK((*firstCellValue)[0].nodeval<ska::Integer>() == ska::Integer{ 11 });
 }
 
 TEST_CASE("[BytecodeInterpreter] no type conversion int * int") {
@@ -84,7 +84,7 @@ TEST_CASE("[BytecodeInterpreter] no type conversion int * int") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	auto firstCellValue = res.nodeval<long>();
+	auto firstCellValue = res.nodeval<ska::Integer>();
 	CHECK(firstCellValue == 12);
 }
 
@@ -105,7 +105,7 @@ TEST_CASE("[BytecodeInterpreter] no type conversion int / int") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	auto firstCellValue = res.nodeval<long>();
+	auto firstCellValue = res.nodeval<ska::Integer>();
 	CHECK(firstCellValue == 0);
 }
 

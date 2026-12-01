@@ -15,9 +15,9 @@ ska::bytecode::InstructionOutput ska::bytecode::GeneratorOperator<ska::Operator:
 
 	// The loop is left when its condition is false (no condition : an endless loop)
 	if (!conditionGroup.operand().empty()) {
-		conditionGroup.push(Instruction{ Command::JUMP_NIF, Operand { static_cast<long>(bodyGroup.size() + incrementGroup.size() + 1), OperandType::PURE }, conditionGroup.operand() });
+		conditionGroup.push(Instruction{ Command::JUMP_NIF, Operand { static_cast<ska::Integer>(bodyGroup.size() + incrementGroup.size() + 1), OperandType::PURE }, conditionGroup.operand() });
 	}
-	incrementGroup.push(Instruction{ Command::JUMP_REL, Operand { - static_cast<long>(conditionGroup.size() + bodyGroup.size() + incrementGroup.size() + 1 ), OperandType::PURE } });
+	incrementGroup.push(Instruction{ Command::JUMP_REL, Operand { - static_cast<ska::Integer>(conditionGroup.size() + bodyGroup.size() + incrementGroup.size() + 1 ), OperandType::PURE } });
 
 	initGroup.push(std::move(conditionGroup));
 	initGroup.push(std::move(bodyGroup));

@@ -10,7 +10,7 @@ SKALANG_BYTECODE_INTERPRETER_COMMAND_DECLARE(ARR_SET)(ExecutionContext& context,
 	const auto& arrayOperand = context.currentInstruction().dest();
 	assert(IsMemoryOperand(arrayOperand.type()));
 
-	const auto index = context.get<long>(left);
+	const auto index = context.get<ska::Integer>(left);
 	auto array = context.get<NodeValueArray>(arrayOperand);
 	if (index < 0 || static_cast<std::size_t>(index) >= array->size()) {
 		throw std::runtime_error("invalid array access at index " + std::to_string(index) + " on array size " + std::to_string(array->size()));

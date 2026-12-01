@@ -10,7 +10,7 @@ namespace ska {
 				const auto number = value.nodeval<double>();
 				return number > 0. ? 1 : (number < 0. ? -1 : 0);
 			}
-			const auto number = value.nodeval<long>();
+			const auto number = value.nodeval<ska::Integer>();
 			return number > 0 ? 1 : (number < 0 ? -1 : 0);
 		}
 	}

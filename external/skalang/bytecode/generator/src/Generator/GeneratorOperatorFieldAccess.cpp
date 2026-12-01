@@ -69,5 +69,5 @@ ska::bytecode::Operand ska::bytecode::FieldAccessIndex(OperationType<Operator::F
 	}
 
 	const auto index = objectTypeSymbolTable->id(*symbolField->symbol()).value();
-	return Operand { static_cast<long>(index), OperandType::PURE };
+	return Operand { static_cast<ska::Integer>(index), OperandType::PURE };
 }

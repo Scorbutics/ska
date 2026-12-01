@@ -21,7 +21,12 @@ void ska::CollisionProfile::calculate() {
 			for (auto x = 0u; x < m_blocksX; x++) {
 				for (auto y = 0u; y < m_blocksY; y++) {
 					const auto collision = getHighestCollidingBlock(index, x, y);
-					col[x][y] = collision == nullptr ? TileCollision::No : TileCollision::Yes;
+					// (Nothing at all there, ex : around a room : there is no tile to return, but it blocks)
+					auto nothing = true;
+					for (auto layer = 0u; layer <= index; layer++) {
+						nothing = nothing && m_layers[layer]->getCollision(x, y) == TileCollision::Void;
+					}
+					col[x][y] = collision == nullptr && !nothing ? TileCollision::No : TileCollision::Yes;
 					// The solid cells : the union of the colliding tiles of the layers ; a void tile under nothing : all of it
 					auto solid = std::uint16_t{ 0 };
 					auto colliding = false;
@@ -34,7 +39,7 @@ void ska::CollisionProfile::calculate() {
 						}
 					}
 					// (A colliding tile may have no solid cell : ex the foliage of a tree, walked behind)
-					if (collision != nullptr && !colliding) {
+					if (nothing || (collision != nullptr && !colliding)) {
 						solid = Tile::FullMask;
 					}
 					cells[x][y] = solid;

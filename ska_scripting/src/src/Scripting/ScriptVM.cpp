@@ -391,7 +391,7 @@ ska::scripting::ScriptVM::Reload ska::scripting::ScriptVM::reload() {
 
 namespace {
 	ska::ExpressionType ValueType(const ska::NodeValue& value) {
-		if (value.is<long>()) { return ska::ExpressionType::INT; }
+		if (value.is<ska::Integer>()) { return ska::ExpressionType::INT; }
 		if (value.is<double>()) { return ska::ExpressionType::FLOAT; }
 		if (value.is<bool>()) { return ska::ExpressionType::BOOLEAN; }
 		if (value.is<ska::StringShared>()) { return ska::ExpressionType::STRING; }
@@ -529,7 +529,7 @@ std::size_t ska::scripting::ScriptVM::emit(const std::string& event, std::vector
 namespace {
 	std::string ValueText(const ska::NodeValue& value) {
 		if (value.is<ska::StringShared>()) { return *value.nodeval<ska::StringShared>(); }
-		if (value.is<long>()) { return std::to_string(value.nodeval<long>()); }
+		if (value.is<ska::Integer>()) { return std::to_string(value.nodeval<ska::Integer>()); }
 		if (value.is<double>()) { auto text = std::stringstream{}; text << value.nodeval<double>(); return text.str(); }
 		if (value.is<bool>()) { return value.nodeval<bool>() ? "true" : "false"; }
 		return "";
@@ -600,7 +600,7 @@ void ska::scripting::ScriptVM::eval(const std::string& code, DevReplier reply) {
 	const auto statements = writeConsoleScript("run = function(args: string[]) do\n" + code + "\nend\n");
 	if (!compile(statements, true).has_value()) {
 		// The lines of the error : those of the code sent (after the prelude and the "run" line)
-		const auto offset = static_cast<long>(m_consolePrelude.size()) + 1;
+		const auto offset = static_cast<ska::Integer>(m_consolePrelude.size()) + 1;
 		auto error = std::string{};
 		const auto line = std::regex{ "\\(l\\.([0-9]+)" };
 		auto last = std::sregex_iterator{};

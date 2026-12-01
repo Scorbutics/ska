@@ -19,7 +19,7 @@ ska::bytecode::Operand::Operand(const ASTNode& node) :
 			m_content = std::stod(node.name());
 		break;
 		case ExpressionType::INT:
-			m_content = std::stol(node.name());
+			m_content = std::stoll(node.name());
 			break;
 		case ExpressionType::STRING:
 			m_content = std::make_shared<std::string>(node.name());

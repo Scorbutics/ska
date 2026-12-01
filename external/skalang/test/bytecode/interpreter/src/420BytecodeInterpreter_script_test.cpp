@@ -18,7 +18,7 @@ TEST_CASE("[BytecodeInterpreter] Outside script from file (import) and use") {
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(gen.id());
 
-	auto cellValue = res.nodeval<long>();
+	auto cellValue = res.nodeval<ska::Integer>();
 	CHECK(cellValue == 10);
 }
 
@@ -32,7 +32,7 @@ TEST_CASE("[BytecodeInterpreter] Outside script from file (import) - edit - and 
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(gen.id());
-	auto cellValue = res.nodeval<long>();
+	auto cellValue = res.nodeval<ska::Integer>();
 	CHECK(cellValue == 99);
 }
 
@@ -46,7 +46,7 @@ TEST_CASE("[BytecodeInterpreter] Use 2x same script : ensure we do not try to re
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(gen.id());
-	auto cellValue = res.nodeval<long>();
+	auto cellValue = res.nodeval<ska::Integer>();
 	CHECK(cellValue == 10);
 }
 
@@ -60,7 +60,7 @@ TEST_CASE("[BytecodeInterpreter] Use 2x same script and modifying a value in fir
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(gen.id());
-	auto cellValue = res.nodeval<long>();
+	auto cellValue = res.nodeval<ska::Integer>();
 	CHECK(cellValue == 123);
 }
 
@@ -107,7 +107,7 @@ TEST_CASE("[BytecodeInterpreter] Outside script variable modified inside its own
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(gen.id());
-	auto cellValue = res.nodeval<long>();
+	auto cellValue = res.nodeval<ska::Integer>();
 	CHECK(cellValue == 0);
 }
 
@@ -122,7 +122,7 @@ TEST_CASE("[BytecodeInterpreter] Outside script variable modified by its own fun
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(gen.id());
-	CHECK(res.nodeval<long>() == 2);
+	CHECK(res.nodeval<ska::Integer>() == 2);
 }
 
 TEST_CASE("[BytecodeInterpreter] Outside script variable modified by the importer is visible from the script functions") {
@@ -135,7 +135,7 @@ TEST_CASE("[BytecodeInterpreter] Outside script variable modified by the importe
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(gen.id());
-	CHECK(res.nodeval<long>() == 11);
+	CHECK(res.nodeval<ska::Integer>() == 11);
 }
 
 TEST_CASE("[BytecodeInterpreter] Outside script imported twice shares its variables") {
@@ -149,7 +149,7 @@ TEST_CASE("[BytecodeInterpreter] Outside script imported twice shares its variab
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(gen.id());
-	CHECK(res.nodeval<long>() == 6);
+	CHECK(res.nodeval<ska::Integer>() == 6);
 }
 
 TEST_CASE("[BytecodeInterpreter] a script that could not be compiled is reported again when imported again (no crash)") {

@@ -33,7 +33,7 @@ TEST_CASE("[BytecodeInterpreter] function compatibility : an array of compatible
 		end
 		out = applyAll([double, square], 3)
 	)script");
-	CHECK(result.nodeval<long>() == 15);
+	CHECK(result.nodeval<ska::Integer>() == 15);
 }
 
 TEST_CASE("[BytecodeInterpreter] function compatibility : an array of incompatible functions is rejected") {
@@ -55,7 +55,7 @@ TEST_CASE("[BytecodeInterpreter] syntax : an imported script does not need a fin
 	const auto result = Run(
 		"Imported = import \"" SKALANG_TEST_DIR "/src/resources/no_final_line_break\"\n"
 		"out = Imported.value\n");
-	CHECK(result.nodeval<long>() == 42);
+	CHECK(result.nodeval<ska::Integer>() == 42);
 }
 
 TEST_CASE("[BytecodeInterpreter] syntax : optional \"do\" after an if condition") {
@@ -72,7 +72,7 @@ TEST_CASE("[BytecodeInterpreter] syntax : optional \"do\" after an if condition"
 		if total == 101 do total = total + 1000 end
 		out = total
 	)script");
-	CHECK(result.nodeval<long>() == 1101);
+	CHECK(result.nodeval<ska::Integer>() == 1101);
 }
 
 TEST_CASE("[BytecodeInterpreter] return : leaves the function right away, from any statement") {
@@ -118,7 +118,7 @@ TEST_CASE("[BytecodeInterpreter] return : without value, in a function without r
 		increment(false)
 		out = count
 	)script");
-	CHECK(result.nodeval<long>() == 2);
+	CHECK(result.nodeval<ska::Integer>() == 2);
 }
 
 TEST_CASE("[BytecodeInterpreter] return : without value, in a function with a returned value, is rejected") {
@@ -143,7 +143,7 @@ TEST_CASE("[BytecodeInterpreter] comments are ignored") {
 		#
 		out = double(21) # 42
 	)script");
-	CHECK(result.nodeval<long>() == 42);
+	CHECK(result.nodeval<ska::Integer>() == 42);
 }
 
 TEST_CASE("[BytecodeInterpreter] a function parameter hides a script variable with the same name (it does not assign it)") {
@@ -162,7 +162,7 @@ TEST_CASE("[BytecodeInterpreter] a function parameter hides a script variable wi
 		used = use(entity("a"))
 		out = counter * 100 + used + entity("b")
 	)script");
-	CHECK(result.nodeval<long>() == 5 * 100 + 14 + 7);
+	CHECK(result.nodeval<ska::Integer>() == 5 * 100 + 14 + 7);
 }
 
 TEST_CASE("[BytecodeInterpreter] negative numbers and negation") {
@@ -174,7 +174,7 @@ TEST_CASE("[BytecodeInterpreter] negative numbers and negation") {
 			d = -2.5 + 1.0
 			out = a + b * 100 + c * 10000 + ((d * 2.0): int) * 1000000
 		)script");
-		CHECK(result.nodeval<long>() == -1 + 13 * 100 - 6 * 10000 - 3 * 1000000);
+		CHECK(result.nodeval<ska::Integer>() == -1 + 13 * 100 - 6 * 10000 - 3 * 1000000);
 	}
 	SUBCASE("negation of an expression, binding tighter than the other operators") {
 		const auto result = Run(R"script(
@@ -186,7 +186,7 @@ TEST_CASE("[BytecodeInterpreter] negative numbers and negation") {
 			d = -(x - 10)
 			out = a * 1000000 + b * 10000 + c * 100 + d
 		)script");
-		CHECK(result.nodeval<long>() == -6 * 1000000 - 2 * 10000 - 16 * 100 + 4);
+		CHECK(result.nodeval<ska::Integer>() == -6 * 1000000 - 2 * 10000 - 16 * 100 + 4);
 	}
 	SUBCASE("subtraction is still a subtraction") {
 		const auto result = Run(R"script(
@@ -194,7 +194,7 @@ TEST_CASE("[BytecodeInterpreter] negative numbers and negation") {
 			y = 24 / 4 / 2
 			out = (x - 1 - 2) * 100 + y
 		)script");
-		CHECK(result.nodeval<long>() == 3 * 100 + 3);
+		CHECK(result.nodeval<ska::Integer>() == 3 * 100 + 3);
 	}
 }
 
@@ -217,14 +217,14 @@ TEST_CASE("[BytecodeInterpreter] booleans comparison") {
 		end
 		out = count
 	)script");
-	CHECK(result.nodeval<long>() == 111);
+	CHECK(result.nodeval<ska::Integer>() == 111);
 }
 
 TEST_CASE("[BytecodeInterpreter] modulo, and division by zero is an error") {
 	const auto result = Run(R"script(
 		out = 17 % 5 * 10 + -7 % 3
 	)script");
-	CHECK(result.nodeval<long>() == 2 * 10 + (-7 % 3));
+	CHECK(result.nodeval<ska::Integer>() == 2 * 10 + (-7 % 3));
 	CHECK_THROWS(Run("zero = 0\nout = 1 / zero\n"));
 	CHECK_THROWS(Run("zero = 0\nout = 1 % zero\n"));
 }
@@ -261,7 +261,7 @@ TEST_CASE("[BytecodeInterpreter] logical operators : !, && and || (short-circuit
 		end
 		out = out + calls * 100000
 	)script");
-	CHECK(result.nodeval<long>() == 11111 + 2 * 100000);
+	CHECK(result.nodeval<ska::Integer>() == 11111 + 2 * 100000);
 }
 
 TEST_CASE("[BytecodeInterpreter] else if") {
@@ -296,7 +296,7 @@ TEST_CASE("[BytecodeInterpreter] while") {
 		end
 		out = total * 10 + none
 	)script");
-	CHECK(result.nodeval<long>() == 150);
+	CHECK(result.nodeval<ska::Integer>() == 150);
 }
 
 TEST_CASE("[BytecodeInterpreter] strings : size and characters") {
@@ -349,15 +349,15 @@ TEST_CASE("[BytecodeInterpreter] errors : the habits of other languages are expl
 TEST_CASE("[BytecodeInterpreter] arrays : an entry beginning with a symbol") {
 	SUBCASE("a negative number") {
 		const auto result = Run("a = [0, -1, 2]\nout = a[1] * 10 + a.size()\n");
-		CHECK(result.nodeval<long>() == -7);
+		CHECK(result.nodeval<ska::Integer>() == -7);
 	}
 	SUBCASE("the first entry") {
 		const auto result = Run("a = [-1]\nout = a[0]\n");
-		CHECK(result.nodeval<long>() == -1);
+		CHECK(result.nodeval<ska::Integer>() == -1);
 	}
 	SUBCASE("a negated variable") {
 		const auto result = Run("b = 3\na = [1, -b]\nout = a[1]\n");
-		CHECK(result.nodeval<long>() == -3);
+		CHECK(result.nodeval<ska::Integer>() == -3);
 	}
 	SUBCASE("a logical not") {
 		const auto result = Run("b = true\na = [!b, b]\nout = a[0]\n");
@@ -369,18 +369,18 @@ TEST_CASE("[BytecodeInterpreter] arrays : an entry beginning with a symbol") {
 	}
 	SUBCASE("the empty array") {
 		const auto result = Run("a = []: int\nout = a.size()\n");
-		CHECK(result.nodeval<long>() == 0);
+		CHECK(result.nodeval<ska::Integer>() == 0);
 	}
 }
 
 TEST_CASE("[BytecodeInterpreter] arrays : a cell can be assigned") {
 	SUBCASE("int") {
 		const auto result = Run("a = [1, 2]\na[1] = 5\nout = a[0] + a[1]\n");
-		CHECK(result.nodeval<long>() == 6);
+		CHECK(result.nodeval<ska::Integer>() == 6);
 	}
 	SUBCASE("nested") {
 		const auto result = Run("a = [[1, 2], [3]]\na[0][1] = 7\nout = a[0][1]\n");
-		CHECK(result.nodeval<long>() == 7);
+		CHECK(result.nodeval<ska::Integer>() == 7);
 	}
 	SUBCASE("an array is shared : a function modifies the array given") {
 		const auto result = Run("set = function(values: string[]) do\nvalues[0] = \"b\"\nend\na = [\"a\"]\nset(a)\nout = a[0]\n");
@@ -404,20 +404,20 @@ TEST_CASE("[BytecodeInterpreter] anonymous functions : a function that is not th
 	constexpr auto apply = "Callback = function(n: int): int do return 0 end\napply = function(f: Callback, n: int): int do\nreturn f(n)\nend\n";
 	SUBCASE("call argument at the script level : the assigned variable keeps the returned type") {
 		const auto result = Run(std::string{ apply } + "out = apply(function(k: int): int do return k + 1 end, 1)\n");
-		CHECK(result.nodeval<long>() == 2);
+		CHECK(result.nodeval<ska::Integer>() == 2);
 	}
 	SUBCASE("call argument in a function, capturing a variable") {
 		const auto result = Run(std::string{ apply } +
 			"compute = function(): int do\nbase = 10\nr = apply(function(k: int): int do return k + base end, 5)\nreturn r\nend\nout = compute()\n");
-		CHECK(result.nodeval<long>() == 15);
+		CHECK(result.nodeval<ska::Integer>() == 15);
 	}
 	SUBCASE("array elements") {
 		const auto result = Run("fs = [function(k: int): int do return k + 1 end, function(k: int): int do return k * 3 end]\nout = fs[0](1) + fs[1](2)\n");
-		CHECK(result.nodeval<long>() == 8);
+		CHECK(result.nodeval<ska::Integer>() == 8);
 	}
 	SUBCASE("a named function is still known in its body") {
 		const auto result = Run("fact = function(n: int): int do\nr = 1\nif n > 1\nr = n * fact(n - 1)\nend\nreturn r\nend\nout = fact(4)\n");
-		CHECK(result.nodeval<long>() == 24);
+		CHECK(result.nodeval<ska::Integer>() == 24);
 	}
 }
 
@@ -426,7 +426,7 @@ TEST_CASE("[BytecodeInterpreter] anonymous functions : an imported script with f
 	const auto result = Run(
 		"Imported = import \"" SKALANG_TEST_DIR "/src/resources/anonymous_functions\"\n"
 		"out = Imported.before + Imported.handlers[0](2) + Imported.after\n");
-	CHECK(result.nodeval<long>() == 2 + 20 + 42);
+	CHECK(result.nodeval<ska::Integer>() == 2 + 20 + 42);
 }
 
 TEST_CASE("[BytecodeInterpreter] anonymous functions : the value of a field or of an array cell") {
@@ -443,11 +443,11 @@ TEST_CASE("[BytecodeInterpreter] anonymous functions : the value of a field or o
 			h.op = function(n: int): int do return n * 3 end
 			out = h.op(5)
 		)script");
-		CHECK(result.nodeval<long>() == 15);
+		CHECK(result.nodeval<ska::Integer>() == 15);
 	}
 	SUBCASE("array cell") {
 		const auto result = Run("fs = [function(k: int): int do return k end]\nfs[0] = function(k: int): int do return k + 100 end\nout = fs[0](1)\n");
-		CHECK(result.nodeval<long>() == 101);
+		CHECK(result.nodeval<ska::Integer>() == 101);
 	}
 	SUBCASE("a variable assigned with a call taking a function keeps the returned type") {
 		// The variable was typed as a function : using it as an int was a type error
@@ -499,7 +499,7 @@ TEST_CASE("[BytecodeInterpreter] maps : string keys, values of one type") {
 			end
 			out = total
 		)script");
-		CHECK(result.nodeval<long>() == 6);
+		CHECK(result.nodeval<ska::Integer>() == 6);
 	}
 	SUBCASE("values : arrays, objects, functions") {
 		const auto result = Run(R"script(
@@ -516,7 +516,7 @@ TEST_CASE("[BytecodeInterpreter] maps : string keys, values of one type") {
 			functions["double"] = function(n: int): int do return n * 2 end
 			out = arrays["fire"].size() + objects["a"].x + functions["double"](10)
 		)script");
-		CHECK(result.nodeval<long>() == 2 + 7 + 20);
+		CHECK(result.nodeval<ska::Integer>() == 2 + 7 + 20);
 	}
 	SUBCASE("a missing key is an error") {
 		CHECK_THROWS_WITH(Run("m = [:]: int\nout = m[\"missing\"]\n"), doctest::Contains("the map has no key \"missing\""));
@@ -549,12 +549,12 @@ TEST_CASE("[BytecodeInterpreter] containers : an object stored in a cell or a fi
 		h.child = P(9)
 		out = arr[0].x + h.child.x
 	)script");
-	CHECK(result.nodeval<long>() == 16);
+	CHECK(result.nodeval<ska::Integer>() == 16);
 }
 
 TEST_CASE("[BytecodeInterpreter] built-in fields : on any expression (an array element, a call result)") {
 	const auto result = Run("make = function(): int[] do return [1, 2, 3] end\nnested = [[1], [1, 2]]\nout = make().size() * 10 + nested[1].size()\n");
-	CHECK(result.nodeval<long>() == 32);
+	CHECK(result.nodeval<ska::Integer>() == 32);
 }
 
 TEST_CASE("[BytecodeInterpreter] strings : a string literal with the text of a symbol or a keyword") {
@@ -583,7 +583,7 @@ TEST_CASE("[BytecodeInterpreter] map literals, get, contains") {
 			functions = ["double": function(n: int): int do return n * 2 end]
 			out = arrays["k1"].size() + arrays["2"][0] + functions["double"](10)
 		)script");
-		CHECK(result.nodeval<long>() == 2 + 3 + 20);
+		CHECK(result.nodeval<ska::Integer>() == 2 + 3 + 20);
 	}
 	SUBCASE("contains : ints, strings, floats, bools ; multi-line array") {
 		const auto result = Run(R"script(
@@ -673,7 +673,7 @@ TEST_CASE("[BytecodeInterpreter] match") {
 			end
 			out = speed(Status.paralysis) + speed(Status.burn) + x
 		)script");
-		CHECK(result.nodeval<long>() == 161);
+		CHECK(result.nodeval<ska::Integer>() == 161);
 	}
 	SUBCASE("the values are evaluated in order, only until one matches") {
 		const auto result = Run(R"script(
@@ -715,7 +715,7 @@ TEST_CASE("[BytecodeInterpreter] arrays and maps are compared by their elements,
 			names = first(all())
 			out = names.size()
 		)script");
-		CHECK(result.nodeval<long>() == 1);
+		CHECK(result.nodeval<ska::Integer>() == 1);
 	}
 	SUBCASE("errors : other elements") {
 		const auto objects = std::string{ "A = function(): var do\nreturn {\nx = 1\n}\nend\nB = function(): var do\nreturn {\ny = 1\n}\nend\n" };
@@ -744,7 +744,7 @@ TEST_CASE("[BytecodeInterpreter] a function returning the object of a factory") 
 			all["a"] = pick(7)
 			out = twice(current) + pick(0).index
 		)script");
-		CHECK(result.nodeval<long>() == 17);
+		CHECK(result.nodeval<ska::Integer>() == 17);
 	}
 	SUBCASE("errors : another object") {
 		CHECK_THROWS_WITH(Interpret(factory + "Other = function(): var do\nreturn {\ny = 1\n}\nend\npick = function(): Entry() do\nreturn Entry(0)\nend\nx = Other()\nx = pick()\n"),
@@ -765,5 +765,5 @@ TEST_CASE("[BytecodeInterpreter] floats compared") {
 			out = 2
 		end
 	)script");
-	CHECK(result.nodeval<long>() == 1);
+	CHECK(result.nodeval<ska::Integer>() == 1);
 }

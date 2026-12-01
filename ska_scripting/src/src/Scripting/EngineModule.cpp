@@ -35,7 +35,7 @@ ska::scripting::EngineModule::EngineModule(ScriptVM& vm, EntityManager& entityMa
 	vm.addConsolePrelude("Engine = import \"bind:ska.engine\"");
 
 	m_builder.bindField("wait", [this](std::vector<NodeValue> params) {
-		const auto duration = params[0].nodeval<long>();
+		const auto duration = params[0].nodeval<ska::Integer>();
 		m_vm.wait(duration > 0 ? static_cast<unsigned int>(duration) : 0u);
 		return NodeValue{};
 	});
@@ -46,11 +46,11 @@ ska::scripting::EngineModule::EngineModule(ScriptVM& vm, EntityManager& entityMa
 	});
 
 	m_builder.bindField("random", [this](std::vector<NodeValue> params) {
-		const auto max = params[0].nodeval<long>();
+		const auto max = params[0].nodeval<ska::Integer>();
 		if (max <= 0) {
-			return NodeValue{ 0L };
+			return NodeValue{ ska::Integer{ 0 } };
 		}
-		return NodeValue{ std::uniform_int_distribution<long>{ 0, max - 1 }(m_random) };
+		return NodeValue{ std::uniform_int_distribution<ska::Integer>{ 0, max - 1 }(m_random) };
 	});
 
 	m_builder.bindField("origin", [this](std::vector<NodeValue>) {
@@ -59,14 +59,14 @@ ska::scripting::EngineModule::EngineModule(ScriptVM& vm, EntityManager& entityMa
 
 	m_builder.bindField("entity", [this, &locator](std::vector<NodeValue> params) {
 		const auto* entity = locator.getEntityId(StringParameter(params[0]));
-		return NodeValue{ entity == nullptr ? -1L : m_handles.handle(*entity) };
+		return NodeValue{ entity == nullptr ? -ska::Integer{ 1 } : m_handles.handle(*entity) };
 	});
 
 	m_builder.bindField("describe", [this, &locator](std::vector<NodeValue> params) {
-		const auto entity = m_handles.entity(params[0].nodeval<long>());
+		const auto entity = m_handles.entity(params[0].nodeval<ska::Integer>());
 		auto text = std::stringstream{};
 		const auto name = locator.getName(entity);
-		text << "#" << params[0].nodeval<long>();
+		text << "#" << params[0].nodeval<ska::Integer>();
 		if (!name.empty()) {
 			text << " \"" << name << "\"";
 		}
@@ -92,15 +92,15 @@ ska::scripting::EngineModule::EngineModule(ScriptVM& vm, EntityManager& entityMa
 	});
 
 	m_builder.bindField("exists", [this](std::vector<NodeValue> params) {
-		return NodeValue{ m_handles.find(params[0].nodeval<long>()).has_value() };
+		return NodeValue{ m_handles.find(params[0].nodeval<ska::Integer>()).has_value() };
 	});
 
 	m_builder.bindField("on", [this](std::vector<NodeValue> params) {
-		return NodeValue{ static_cast<long>(m_vm.addHook(StringParameter(params[0]), params[1])) };
+		return NodeValue{ static_cast<ska::Integer>(m_vm.addHook(StringParameter(params[0]), params[1])) };
 	});
 
 	m_builder.bindField("removeHook", [this](std::vector<NodeValue> params) {
-		const auto hook = params[0].nodeval<long>();
+		const auto hook = params[0].nodeval<ska::Integer>();
 		if (hook > 0) {
 			m_vm.removeHook(static_cast<std::size_t>(hook));
 		}
@@ -108,22 +108,22 @@ ska::scripting::EngineModule::EngineModule(ScriptVM& vm, EntityManager& entityMa
 	});
 
 	m_builder.bindField("disableComponent", [this](std::vector<NodeValue> params) {
-		component(StringParameter(params[1])).disable(m_handles.entity(params[0].nodeval<long>()));
+		component(StringParameter(params[1])).disable(m_handles.entity(params[0].nodeval<ska::Integer>()));
 		return NodeValue{};
 	});
 
 	m_builder.bindField("enableComponent", [this](std::vector<NodeValue> params) {
-		component(StringParameter(params[1])).enable(m_handles.entity(params[0].nodeval<long>()));
+		component(StringParameter(params[1])).enable(m_handles.entity(params[0].nodeval<ska::Integer>()));
 		return NodeValue{};
 	});
 
 	m_builder.bindField("variable", [savegame](std::vector<NodeValue> params) {
-		return NodeValue{ savegame == nullptr ? 0L : static_cast<long>(savegame->getGameVariable(StringParameter(params[0]))) };
+		return NodeValue{ savegame == nullptr ? ska::Integer{ 0 } : static_cast<ska::Integer>(savegame->getGameVariable(StringParameter(params[0]))) };
 	});
 
 	m_builder.bindField("setVariable", [savegame](std::vector<NodeValue> params) {
 		if (savegame != nullptr) {
-			savegame->setGameVariable(StringParameter(params[0]), static_cast<int>(params[1].nodeval<long>()));
+			savegame->setGameVariable(StringParameter(params[0]), static_cast<int>(params[1].nodeval<ska::Integer>()));
 		}
 		return NodeValue{};
 	});

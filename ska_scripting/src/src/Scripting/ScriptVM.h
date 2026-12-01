@@ -264,7 +264,7 @@ namespace ska {
 		};
 
 		template <> struct ScriptVM::ReturnedType<void> { static constexpr auto type = ExpressionType::VOID; };
-		template <> struct ScriptVM::ReturnedType<long> { static constexpr auto type = ExpressionType::INT; };
+		template <> struct ScriptVM::ReturnedType<ska::Integer> { static constexpr auto type = ExpressionType::INT; };
 		template <> struct ScriptVM::ReturnedType<double> { static constexpr auto type = ExpressionType::FLOAT; };
 		template <> struct ScriptVM::ReturnedType<bool> { static constexpr auto type = ExpressionType::BOOLEAN; };
 		template <> struct ScriptVM::ReturnedType<std::string> { static constexpr auto type = ExpressionType::STRING; };

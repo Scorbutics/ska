@@ -23,7 +23,7 @@ namespace ska {
 				return std::make_shared<std::string>(v.convertString());
 			} else if constexpr (std::is_same<T, int>()) {
 				return static_cast<T>(v.convertNumeric());
-			} else if constexpr (std::is_same<T, long>()) {
+			} else if constexpr (std::is_same<T, ska::Integer>()) {
 				return static_cast<T>(v.convertNumeric());
 			} else if constexpr (std::is_same<T, std::size_t>()) {
 				return static_cast<T>(v.convertNumeric());
@@ -48,7 +48,7 @@ namespace ska {
 				ss.push_back("string");
 			} else if constexpr (std::is_same<T, int>()) {
 				ss.push_back("int");
-			} else if constexpr (std::is_same<T, long>()) {
+			} else if constexpr (std::is_same<T, ska::Integer>()) {
 				ss.push_back("int");
 			} else if constexpr (std::is_same<T, std::size_t>()) {
 				ss.push_back("int");

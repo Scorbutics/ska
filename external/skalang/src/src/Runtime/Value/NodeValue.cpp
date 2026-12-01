@@ -18,7 +18,7 @@ double ska::NodeValue::convertNumeric() const {
 	std::visit([&numeric](auto && arg){
 		using T = std::decay_t<decltype(arg)>;
 
-		if constexpr (std::is_same<T, long>::value) {
+		if constexpr (std::is_same<T, ska::Integer>::value) {
 			numeric = static_cast<double>(arg);
 		} else if constexpr (std::is_same<T, int>::value) {
 			numeric = arg;
@@ -128,7 +128,7 @@ std::string ska::NodeValue::convertString() const {
 		std::visit([&result](auto && arg) {
 			using T = std::decay_t<decltype(arg)>;
 
-			if constexpr (std::is_same<T, long>::value) {
+			if constexpr (std::is_same<T, ska::Integer>::value) {
 				result = std::to_string(arg);
 			} else if constexpr (std::is_same<T, int>::value) {
 				result = std::to_string(arg);

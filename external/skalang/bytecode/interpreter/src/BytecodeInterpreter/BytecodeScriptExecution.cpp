@@ -29,7 +29,7 @@ void ska::bytecode::ScriptExecution::jumpAbsolute(std::size_t value) {
 	executionPointer = value;
 }
 
-void ska::bytecode::ScriptExecution::jumpRelative(long value) {
+void ska::bytecode::ScriptExecution::jumpRelative(ska::Integer value) {
 	executionPointer += value;
 }
 

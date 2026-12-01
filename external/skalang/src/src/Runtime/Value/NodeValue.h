@@ -52,7 +52,9 @@ namespace ska {
 			m_emptyVariant(false) {
 		}
 
-		NodeValue(float f):
+		// (A float only : an integer that is not an Integer would become a float in silence, where "long" is not 64 bits)
+		template <class Float, std::enable_if_t<std::is_same_v<std::decay_t<Float>, float>, int> = 0>
+		NodeValue(Float f):
 			NodeValue(static_cast<double>(f)) {
 		}
 

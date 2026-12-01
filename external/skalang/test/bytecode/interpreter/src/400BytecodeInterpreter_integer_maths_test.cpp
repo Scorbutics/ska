@@ -15,7 +15,7 @@ TEST_CASE("[BytecodeInterpreter] var declaration") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	CHECK(res.nodeval<long>() == 4);
+	CHECK(res.nodeval<ska::Integer>() == 4);
 }
 
 TEST_CASE("[BytecodeInterpreter] var declaration from var") {
@@ -23,7 +23,7 @@ TEST_CASE("[BytecodeInterpreter] var declaration from var") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	CHECK(res.nodeval<long>() == 4);
+	CHECK(res.nodeval<ska::Integer>() == 4);
 }
 
 TEST_CASE("[BytecodeInterpreter] Basic Maths linear") {
@@ -31,7 +31,7 @@ TEST_CASE("[BytecodeInterpreter] Basic Maths linear") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	CHECK(res.nodeval<long>() == 6);
+	CHECK(res.nodeval<ska::Integer>() == 6);
 }
 
 TEST_CASE("[BytecodeInterpreter] Basic Maths 1 left subpart") {
@@ -39,7 +39,7 @@ TEST_CASE("[BytecodeInterpreter] Basic Maths 1 left subpart") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	CHECK(res.nodeval<long>() == 14);
+	CHECK(res.nodeval<ska::Integer>() == 14);
 }
 
 TEST_CASE("[BytecodeInterpreter] Basic Maths 1 right subpart") {
@@ -47,7 +47,7 @@ TEST_CASE("[BytecodeInterpreter] Basic Maths 1 right subpart") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	CHECK(res.nodeval<long>() == 14);
+	CHECK(res.nodeval<ska::Integer>() == 14);
 }
 
 TEST_CASE("[BytecodeInterpreter] Basic Maths subparts") {
@@ -55,7 +55,7 @@ TEST_CASE("[BytecodeInterpreter] Basic Maths subparts") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	CHECK(res.nodeval<long>() == 21);
+	CHECK(res.nodeval<ska::Integer>() == 21);
 }
 
 TEST_CASE("[BytecodeInterpreter] Basic Maths with var") {
@@ -63,7 +63,7 @@ TEST_CASE("[BytecodeInterpreter] Basic Maths with var") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	CHECK(res.nodeval<long>() == 44);
+	CHECK(res.nodeval<ska::Integer>() == 44);
 }
 
 TEST_CASE("[BytecodeInterpreter] var expression declaration") {
@@ -71,5 +71,5 @@ TEST_CASE("[BytecodeInterpreter] var expression declaration") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	CHECK(res.nodeval<long>() == 10);
+	CHECK(res.nodeval<ska::Integer>() == 10);
 }

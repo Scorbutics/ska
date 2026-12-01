@@ -6,7 +6,7 @@ SKALANG_BYTECODE_INTERPRETER_COMMAND_DECLARE(MUL_STR_I)(ExecutionContext& contex
 	  return container;
   }
 
-  auto count = context.get<long>(right);
+  auto count = context.get<ska::Integer>(right);
   if(count < 0) {
 	  throw std::runtime_error("cannot multiply a string a negative number of times");
   }
@@ -15,7 +15,7 @@ SKALANG_BYTECODE_INTERPRETER_COMMAND_DECLARE(MUL_STR_I)(ExecutionContext& contex
 		return std::make_shared<std::string>();
   } else {
 	  auto ss = std::stringstream {};
-	  for(long i = 0; i < count; i++) {
+	  for(ska::Integer i = 0; i < count; i++) {
 		  ss << *container;
 	  }
 	  container = std::make_shared<std::string>(ss.str());

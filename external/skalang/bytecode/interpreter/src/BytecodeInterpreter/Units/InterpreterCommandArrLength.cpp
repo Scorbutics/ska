@@ -14,5 +14,5 @@ SKALANG_BYTECODE_INTERPRETER_COMMAND_DECLARE(ARR_LENGTH)(ExecutionContext& conte
     auto array = context.get<NodeValueArray>(left);
     LOG_INFO << "[Cell has length " << array->size() << " (object " << left << ")]";
 
-    return static_cast<long>(array->size());
+    return static_cast<ska::Integer>(array->size());
 }

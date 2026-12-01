@@ -1,6 +1,7 @@
 #include <doctest.h>
 #include "World/CollisionProfile.h"
 #include "TileUtils.h"
+#include "World/TileWorldPhysics.h"
 
 TEST_CASE("[CollisionProfile]"){
 
@@ -227,7 +228,26 @@ TEST_CASE("[CollisionProfile]"){
 		    }
 		}
 
-		//TODO tests sur les collisions quand TileCollision est à Void
+		SUBCASE("a block where there is nothing, on any layer, blocks (around a room) ; with ground on it, it does not") {
+			auto below = ska::Vector2<std::optional<ska::Tile>>{};
+			auto above = ska::Vector2<std::optional<ska::Tile>>{};
+			below.resize(3, 1);
+			above.resize(3, 1);
+			below[1][0] = ska::Tile{ { 0, 0 }, {}, ska::TileCollision::No };
+			above[2][0] = ska::Tile{ { 0, 0 }, {}, ska::TileCollision::No };
+			auto layers = std::vector<ska::LayerPtr>{};
+			layers.emplace_back(std::make_unique<ska::Layer>(below));
+			layers.emplace_back(std::make_unique<ska::Layer>(above));
+			const auto rooms = ska::CollisionProfile{ 16, std::move(layers) };
+			CHECK(rooms.collide(1, 0, 0));
+			CHECK_FALSE(rooms.collide(1, 1, 0));
+			CHECK_FALSE(rooms.collide(1, 2, 0));
+			const auto walls = ska::GenerateFilledTileMap(1, rooms, [](const ska::Tile* b) { return b == nullptr ? ska::TileCollision::No : b->collision; });
+			REQUIRE(walls.size() == 1);
+			CHECK(walls[0].x == 0);
+			CHECK(walls[0].w == 16);
+			CHECK(walls[0].h == 16);
+		}
 		//TODO placeOnNearestPracticableBlock
 	}
 }

@@ -45,7 +45,7 @@ TEST_CASE("[BytecodeInterpreter] Custom object creation (field access)") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	auto firstCellValue = res.nodeval<long>();
+	auto firstCellValue = res.nodeval<ska::Integer>();
 	CHECK(firstCellValue == 123);
 }
 
@@ -116,7 +116,7 @@ TEST_CASE("[BytecodeInterpreter] using a function as a parameter") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	auto firstCellValue = res.nodeval<long>();
+	auto firstCellValue = res.nodeval<ska::Integer>();
 	CHECK(firstCellValue == 14);
 }
 
@@ -129,7 +129,7 @@ TEST_CASE("[BytecodeInterpreter] down scope function variable access") {
 	auto [script, data] = Interpret(progStr);
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto res = data.interpreter->interpret(gen.id(), *data.storage)->variable(0);
-	auto firstCellValue = res.nodeval<long>();
+	auto firstCellValue = res.nodeval<ska::Integer>();
 	CHECK(firstCellValue == 1);
 }
 
@@ -145,7 +145,7 @@ TEST_CASE("[BytecodeInterpreter] using a callback function as a parameter") {
 	auto [script, data] = Interpret(progStr);
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto res = data.interpreter->interpret(gen.id(), *data.storage)->variable(0);
-	auto firstCellValue = res.nodeval<long>();
+	auto firstCellValue = res.nodeval<ska::Integer>();
 	CHECK(firstCellValue == 789);
 }
 
@@ -162,7 +162,7 @@ TEST_CASE("[BytecodeInterpreter] using a callback function as a parameter withou
 	auto [script, data] = Interpret(progStr);
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto res = data.interpreter->interpret(gen.id(), *data.storage)->variable(0);
-	auto firstCellValue = res.nodeval<long>();
+	auto firstCellValue = res.nodeval<ska::Integer>();
 	CHECK(firstCellValue == 789);
 }
 

@@ -16,22 +16,22 @@ namespace ska {
                 m_builder(BridgeBuilder<Interpreter> { Module<Interpreter>::m_bridge }) {
 
                 m_builder.bindField("abs", [](std::vector<NodeValue> params) {
-                    const auto value = params[0].nodeval<long>();
+                    const auto value = params[0].nodeval<ska::Integer>();
                     return NodeValue{ value < 0 ? -value : value };
                 });
                 m_builder.bindField("min", [](std::vector<NodeValue> params) {
-                    return NodeValue{ std::min(params[0].nodeval<long>(), params[1].nodeval<long>()) };
+                    return NodeValue{ std::min(params[0].nodeval<ska::Integer>(), params[1].nodeval<ska::Integer>()) };
                 });
                 m_builder.bindField("max", [](std::vector<NodeValue> params) {
-                    return NodeValue{ std::max(params[0].nodeval<long>(), params[1].nodeval<long>()) };
+                    return NodeValue{ std::max(params[0].nodeval<ska::Integer>(), params[1].nodeval<ska::Integer>()) };
                 });
                 m_builder.bindField("clamp", [](std::vector<NodeValue> params) {
-                    const auto low = params[1].nodeval<long>();
-                    const auto high = params[2].nodeval<long>();
+                    const auto low = params[1].nodeval<ska::Integer>();
+                    const auto high = params[2].nodeval<ska::Integer>();
                     if (low > high) {
                         throw std::runtime_error("clamp : the low limit is greater than the high one");
                     }
-                    return NodeValue{ std::clamp(params[0].nodeval<long>(), low, high) };
+                    return NodeValue{ std::clamp(params[0].nodeval<ska::Integer>(), low, high) };
                 });
 
                 m_builder.bindField("absFloat", [](std::vector<NodeValue> params) {
@@ -55,13 +55,13 @@ namespace ska {
                 });
 
                 m_builder.bindField("floor", [](std::vector<NodeValue> params) {
-                    return NodeValue{ static_cast<long>(std::floor(params[0].nodeval<double>())) };
+                    return NodeValue{ static_cast<ska::Integer>(std::floor(params[0].nodeval<double>())) };
                 });
                 m_builder.bindField("ceil", [](std::vector<NodeValue> params) {
-                    return NodeValue{ static_cast<long>(std::ceil(params[0].nodeval<double>())) };
+                    return NodeValue{ static_cast<ska::Integer>(std::ceil(params[0].nodeval<double>())) };
                 });
                 m_builder.bindField("round", [](std::vector<NodeValue> params) {
-                    return NodeValue{ static_cast<long>(std::lround(params[0].nodeval<double>())) };
+                    return NodeValue{ static_cast<ska::Integer>(std::lround(params[0].nodeval<double>())) };
                 });
 
                 m_builder.generate();

@@ -53,7 +53,7 @@ namespace ska {
 				stack.pop_back();
 			}
 
-			void pop(NodeValueArrayRaw& dest, long count) {
+			void pop(NodeValueArrayRaw& dest, ska::Integer count) {
 				assert(stack.size() >= static_cast<std::size_t>(count));
 				for (auto i = 0; i < count && stack.size() > 0; i++) {
 					dest.push_front(std::move(stack.back()));

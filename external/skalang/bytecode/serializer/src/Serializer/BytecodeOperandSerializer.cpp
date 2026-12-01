@@ -47,7 +47,7 @@ void ska::bytecode::OperandSerializer::write(const ScriptCache& cache, Serialize
 					output.write(static_cast<Chunk>(operand.variable));
 				}
 			} else if constexpr (!std::is_same_v<StringShared, TypeT>) {
-				if constexpr (std::is_same_v<long, TypeT>) {
+				if constexpr (std::is_same_v<ska::Integer, TypeT>) {
 					script = static_cast<Chunk>(1);
 				} else if constexpr (std::is_same_v<double, TypeT>) {
 					script = static_cast<Chunk>(2);
@@ -88,7 +88,7 @@ ska::bytecode::Operand ska::bytecode::OperandSerializer::read(const ScriptCache&
 			operandType = OperandType::MAGIC;
 			break;
 		case 1:
-			content = static_cast<long>(variable);
+			content = static_cast<ska::Integer>(variable);
 			break;
 		case 2: {
 			auto floatingValue = 0.0;

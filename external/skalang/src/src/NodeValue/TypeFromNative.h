@@ -2,6 +2,7 @@
 
 #include <string>
 #include "Type.h"
+#include "Runtime/Value/Integer.h"
 #include "Runtime/Value/NodeValueArray.h"
 #include "Runtime/Value/StringShared.h"
 
@@ -10,7 +11,7 @@ namespace ska {
 	struct TypeFromNative;
 
 	template<>
-	struct TypeFromNative<long> {
+	struct TypeFromNative<ska::Integer> {
 		static const Type value();
 	};
 	

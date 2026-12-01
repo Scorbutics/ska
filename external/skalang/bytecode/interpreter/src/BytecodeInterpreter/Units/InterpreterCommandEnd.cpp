@@ -11,9 +11,9 @@ SKA_LOGC_CONFIG(ska::LogLevel::Disabled, InterpreterCommand);
 // END function offset [capturedCellsCount] : builds the function value (closure), once the function declaration is reached.
 // The cells captured by the closure were pushed just before (PUSH_CELL), in the order of the function upvalues.
 SKALANG_BYTECODE_INTERPRETER_COMMAND_DECLARE(END)(ExecutionContext& context, const Operand& left, const Operand& right) {
-	auto function = NodeValue{ context.getRelativeInstruction(left.as<long>() + 1) };
+	auto function = NodeValue{ context.getRelativeInstruction(left.as<ska::Integer>() + 1) };
 	if (!right.empty()) {
-		const auto capturedCells = right.as<long>();
+		const auto capturedCells = right.as<ska::Integer>();
 		auto upvalues = std::make_shared<NodeValue::Upvalues>(static_cast<std::size_t>(capturedCells));
 		for (auto index = capturedCells - 1; index >= 0; index--) {
 			auto cellReference = NodeValue{};

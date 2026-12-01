@@ -141,8 +141,11 @@ std::vector<ska::Rectangle> ska::GenerateFilledTileMap(const std::size_t layerMa
 			// The union of the tiles of the layers that collide by the predicate ; a void one under nothing : all of it
 			auto mask = std::uint16_t{ 0 };
 			auto colliding = false;
+			// (Nothing at all there, ex : around a room : it blocks)
+			auto nothing = true;
 			for (auto layer = std::size_t{ 0 }; layer <= layerMax && layer < world.layers(); layer++) {
 				const auto* block = world.getBlock(layer, static_cast<std::size_t>(x), static_cast<std::size_t>(y));
+				nothing = nothing && block == nullptr;
 				if (pred(block) == TileCollision::Yes) {
 					mask = static_cast<std::uint16_t>(mask | (block != nullptr ? block->mask : Tile::FullMask));
 					colliding = true;
@@ -150,7 +153,7 @@ std::vector<ska::Rectangle> ska::GenerateFilledTileMap(const std::size_t layerMa
 			}
 			// A void tile under the others (no colliding one) : all of it. A colliding tile may have no solid cell (the
 			// foliage of a tree)
-			if (!colliding && world.getHighestBlockOnPredicate(layerMax, static_cast<std::size_t>(x), static_cast<std::size_t>(y), pred) != nullptr) {
+			if (nothing || (!colliding && world.getHighestBlockOnPredicate(layerMax, static_cast<std::size_t>(x), static_cast<std::size_t>(y), pred) != nullptr)) {
 				mask = Tile::FullMask;
 			}
 			solid[static_cast<std::size_t>(y * width + x)] = mask;

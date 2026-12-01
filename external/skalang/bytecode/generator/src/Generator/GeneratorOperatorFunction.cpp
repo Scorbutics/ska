@@ -13,7 +13,7 @@ SKA_LOGC_CONFIG(ska::LogLevel::Disabled, ska::bytecode::GeneratorOperator<ska::O
 namespace ska {
 	namespace bytecode {
 		static InstructionOutput AddRelativeJumpInstruction(GenerationContext& context, InstructionOutput output) {
-			auto jumpInstruction = Instruction { Command::JUMP_REL, Operand { static_cast<long>(output.size()), OperandType::PURE }};
+			auto jumpInstruction = Instruction { Command::JUMP_REL, Operand { static_cast<ska::Integer>(output.size()), OperandType::PURE }};
 			auto result = InstructionOutput{ std::move(jumpInstruction) };
 			result.push(std::move(output));
 			const auto retOperand = result.operand();
@@ -67,8 +67,8 @@ ska::bytecode::InstructionOutput ska::bytecode::GeneratorOperator<ska::Operator:
 	fullFunction.push(Instruction{
 		Command::END,
 		functionOperand,
-		Operand { -static_cast<long>(fullFunction.size()), OperandType::PURE },
-		upvalueSources.empty() ? Operand{} : Operand { static_cast<long>(upvalueSources.size()), OperandType::PURE } });
+		Operand { -static_cast<ska::Integer>(fullFunction.size()), OperandType::PURE },
+		upvalueSources.empty() ? Operand{} : Operand { static_cast<ska::Integer>(upvalueSources.size()), OperandType::PURE } });
 
 	return fullFunction;
 }
@@ -125,7 +125,7 @@ ska::bytecode::InstructionOutput ska::bytecode::GeneratorOperator<ska::Operator:
 				const auto hasRegister = context.queryNextRegister();
 				result.push(Instruction{ Command::MOV, valueRegister, defaultOperand });
 				result.push(Instruction{ Command::MAP_HAS, hasRegister, map, keyOperand });
-				result.push(Instruction{ Command::JUMP_NIF, Operand { 1L, OperandType::PURE }, hasRegister });
+				result.push(Instruction{ Command::JUMP_NIF, Operand { ska::Integer{ 1 }, OperandType::PURE }, hasRegister });
 				result.push(Instruction{ Command::MAP_ACCESS, valueRegister, map, keyOperand });
 				result.push(valueRegister);
 			} else if (fieldName == "has") {
@@ -155,7 +155,7 @@ ska::bytecode::InstructionOutput ska::bytecode::GeneratorOperator<ska::Operator:
 
 	auto callInstruction = InstructionOutput {};
 	if (functionSymbolInfo != nullptr && functionSymbolInfo->binding != std::numeric_limits<std::size_t>::max()) {
-		callInstruction.push(Instruction{ Command::BIND, Operand { ScriptVariableRef{ functionSymbolInfo->binding, functionSymbolInfo->script}, OperandType::BIND_NATIVE}, Operand {static_cast<long>(node.GetFunctionParameterSize()), OperandType::PURE} });
+		callInstruction.push(Instruction{ Command::BIND, Operand { ScriptVariableRef{ functionSymbolInfo->binding, functionSymbolInfo->script}, OperandType::BIND_NATIVE}, Operand {static_cast<ska::Integer>(node.GetFunctionParameterSize()), OperandType::PURE} });
 		if (functionSymbolInfo->bindingPassThrough) {
 			callInstruction.push(Instruction{ Command::JUMP_ABS, std::move(preCallValue.operand()) });
 		}

@@ -33,13 +33,13 @@ namespace ska {
 			NodeValue getCell(const Operand& v) const;
 
 			void jumpAbsolute(std::size_t value);
-			void jumpRelative(long value);
+			void jumpRelative(ska::Integer value);
 
 			std::size_t id() const;
 			const std::string& name() const;
 
-			ScriptVariableRef getRelativeInstruction(long relativeValue) const {
-				return ScriptVariableRef{ executionPointer + relativeValue, scriptIndex };
+			ScriptVariableRef getRelativeInstruction(ska::Integer relativeValue) const {
+				return ScriptVariableRef{ static_cast<std::size_t>(static_cast<ska::Integer>(executionPointer) + relativeValue), scriptIndex };
 			}
 
 			auto size() const {

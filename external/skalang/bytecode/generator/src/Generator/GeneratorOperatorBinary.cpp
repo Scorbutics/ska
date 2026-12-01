@@ -45,11 +45,11 @@ ska::bytecode::InstructionOutput ska::bytecode::GeneratorOperator<ska::Operator:
 		second.push(Instruction{ Command::MOV, resultRegister, second.operand() });
 		if (logicalOperator == "&&") {
 			// false : the result is false, the second operand is skipped
-			result.push(Instruction{ Command::JUMP_NIF, Operand { static_cast<long>(second.size()), OperandType::PURE }, resultRegister });
+			result.push(Instruction{ Command::JUMP_NIF, Operand { static_cast<ska::Integer>(second.size()), OperandType::PURE }, resultRegister });
 		} else {
 			// true : the result is true, the second operand is skipped
-			result.push(Instruction{ Command::JUMP_NIF, Operand { 1L, OperandType::PURE }, resultRegister });
-			result.push(Instruction{ Command::JUMP_REL, Operand { static_cast<long>(second.size()), OperandType::PURE } });
+			result.push(Instruction{ Command::JUMP_NIF, Operand { ska::Integer{ 1 }, OperandType::PURE }, resultRegister });
+			result.push(Instruction{ Command::JUMP_REL, Operand { static_cast<ska::Integer>(second.size()), OperandType::PURE } });
 		}
 		result.push(std::move(second));
 		result.push(resultRegister);

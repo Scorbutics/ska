@@ -29,7 +29,7 @@ TEST_CASE("[BytecodeInterpreter] if : else body") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	auto cellValue = res.nodeval<long>();
+	auto cellValue = res.nodeval<ska::Integer>();
   CHECK(cellValue == 2);
 }
 
@@ -39,7 +39,7 @@ TEST_CASE("[BytecodeInterpreter] for without body") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	auto cellValue = res.nodeval<long>();
+	auto cellValue = res.nodeval<ska::Integer>();
   CHECK(cellValue == 10);
 }
 
@@ -49,7 +49,7 @@ TEST_CASE("[BytecodeInterpreter] for with body") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	auto cellValue = res.nodeval<long>();
+	auto cellValue = res.nodeval<ska::Integer>();
   CHECK(cellValue == 213);
 }
 
@@ -59,7 +59,7 @@ TEST_CASE("[BytecodeInterpreter] filter with body without iterator index") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	auto cellValue = res.nodeval<long>();
+	auto cellValue = res.nodeval<ska::Integer>();
 	CHECK(cellValue == 5);
 }
 
@@ -69,6 +69,6 @@ TEST_CASE("[BytecodeInterpreter] filter with body with iterator index") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	auto cellValue = res.nodeval<long>();
+	auto cellValue = res.nodeval<ska::Integer>();
 	CHECK(cellValue == 8);
 }

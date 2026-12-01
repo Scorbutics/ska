@@ -47,7 +47,7 @@ namespace ska {
 			NodeValue getCell(const Operand& v) const;
 
 			void pop(NodeValue& dest) { m_out.pop(dest); }
-			void pop(NodeValueArrayRaw& dest, long count) { m_out.pop(dest, count); }
+			void pop(NodeValueArrayRaw& dest, ska::Integer count) { m_out.pop(dest, count); }
 
 			void pushCell(NodeValue cellReference) { m_out.pushCell(std::move(cellReference)); }
 			void makeCell(const Operand& local) { m_out.makeCell(local); }
@@ -60,14 +60,14 @@ namespace ska {
 
 			// Calls a function (new call frame) / returns from the current function call
 			void jumpAbsolute(const NodeValue& function);
-			void jumpRelative(long value) { m_current->jumpRelative(value); }
+			void jumpRelative(ska::Integer value) { m_current->jumpRelative(value); }
 			void jumpReturn();
 
 			// Call frame of the script top level code
 			void enterScriptLevel() { m_out.enterScriptLevel(); }
 			void leaveScriptLevel() { m_out.leaveScriptLevel(); }
 
-			ScriptVariableRef getRelativeInstruction(long relativeValue) const {
+			ScriptVariableRef getRelativeInstruction(ska::Integer relativeValue) const {
 				return m_current->getRelativeInstruction(relativeValue);
 			}
 

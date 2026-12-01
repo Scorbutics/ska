@@ -20,7 +20,7 @@ One page to write correct skalang (`.miniska`) scripts. Every example here compi
 
 | Type | Literals | Notes |
 | --- | --- | --- |
-| `int` | `0`, `-3` | `/` is the integer division, `%` the remainder. Division by zero is an error. |
+| `int` | `0`, `-3` | 64 bits on every platform. `/` is the integer division, `%` the remainder. Division by zero is an error. |
 | `float` | `1.5`, `-0.25` | |
 | `string` | `"text"` | Immutable. `s.size()`, `s[0]` (a `string`). `+` concatenates two strings. |
 | `bool` | `true`, `false` | `&&`, `\|\|` (short-circuit), `!`. Compared with `==` and `!=`. |

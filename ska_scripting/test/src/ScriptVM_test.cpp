@@ -193,18 +193,18 @@ TEST_CASE("[ScriptVM] the standard library modules are available (math)") {
 TEST_CASE("[ScriptVM] synchronous calls : the engine gets the value of a script function right away") {
 	auto test = ScriptingTest{};
 	const auto calls = Script("calls");
-	CHECK(test.vm.call<long>(calls, "damage", { ska::NodeValue{ 10L }, ska::NodeValue{ 5L } }) == 15);
-	CHECK(test.vm.call<long>(calls, "damage", { ska::NodeValue{ 1L }, ska::NodeValue{ 5L } }) == 1);
+	CHECK(test.vm.call<ska::Integer>(calls, "damage", { ska::NodeValue{ ska::Integer{ 10 } }, ska::NodeValue{ ska::Integer{ 5 } } }) == 15);
+	CHECK(test.vm.call<ska::Integer>(calls, "damage", { ska::NodeValue{ ska::Integer{ 1 } }, ska::NodeValue{ ska::Integer{ 5 } } }) == 1);
 	CHECK(test.vm.call<double>(calls, "ratio", { ska::NodeValue{ 3.0 }, ska::NodeValue{ 2.0 } }) == doctest::Approx(1.5));
-	CHECK(test.vm.call<std::string>(calls, "describe", { ska::NodeValue{ std::make_shared<std::string>("pikachu") }, ska::NodeValue{ 12L } }) == "pikachu 12");
-	CHECK(test.vm.call<bool>(calls, "lucky", { ska::NodeValue{ 4L } }));
-	CHECK(!test.vm.call<bool>(calls, "lucky", { ska::NodeValue{ 3L } }));
+	CHECK(test.vm.call<std::string>(calls, "describe", { ska::NodeValue{ std::make_shared<std::string>("pikachu") }, ska::NodeValue{ ska::Integer{ 12 } } }) == "pikachu 12");
+	CHECK(test.vm.call<bool>(calls, "lucky", { ska::NodeValue{ ska::Integer{ 4 } } }));
+	CHECK(!test.vm.call<bool>(calls, "lucky", { ska::NodeValue{ ska::Integer{ 3 } } }));
 	test.vm.call<void>(calls, "notify", { ska::NodeValue{ std::make_shared<std::string>("notified") } });
 	CHECK(test.variable("notified") == 1);
 	CHECK(test.vm.suspendedScripts() == 0);
 
 	SUBCASE("a script started by the function starts right after the call") {
-		CHECK(test.vm.call<long>(calls, "startsScript", { ska::NodeValue{ std::make_shared<std::string>(Script("basic")) } }) == 1);
+		CHECK(test.vm.call<ska::Integer>(calls, "startsScript", { ska::NodeValue{ std::make_shared<std::string>(Script("basic")) } }) == 1);
 		CHECK(test.variable("arguments") == 1);
 	}
 }
@@ -212,20 +212,20 @@ TEST_CASE("[ScriptVM] synchronous calls : the engine gets the value of a script 
 TEST_CASE("[ScriptVM] synchronous calls : checked against the function type") {
 	auto test = ScriptingTest{};
 	const auto calls = Script("calls");
-	CHECK_THROWS_WITH(test.vm.call<long>(calls, "missing"), doctest::Contains("has no function named \"missing\""));
-	CHECK_THROWS_WITH(test.vm.call<long>(calls, "damage", { ska::NodeValue{ 10L } }), doctest::Contains("with 1 argument(s)"));
-	CHECK_THROWS_WITH(test.vm.call<long>(calls, "damage", { ska::NodeValue{ 10L }, ska::NodeValue{ 5.0 } }), doctest::Contains("the argument 2 is not a int"));
-	CHECK_THROWS_WITH(test.vm.call<std::string>(calls, "damage", { ska::NodeValue{ 10L }, ska::NodeValue{ 5L } }), doctest::Contains("expects a string returned value"));
-	CHECK_THROWS_WITH(test.vm.call<long>(Script("broken"), "run"), doctest::Contains("could not be compiled"));
+	CHECK_THROWS_WITH(test.vm.call<ska::Integer>(calls, "missing"), doctest::Contains("has no function named \"missing\""));
+	CHECK_THROWS_WITH(test.vm.call<ska::Integer>(calls, "damage", { ska::NodeValue{ ska::Integer{ 10 } } }), doctest::Contains("with 1 argument(s)"));
+	CHECK_THROWS_WITH(test.vm.call<ska::Integer>(calls, "damage", { ska::NodeValue{ ska::Integer{ 10 } }, ska::NodeValue{ 5.0 } }), doctest::Contains("the argument 2 is not a int"));
+	CHECK_THROWS_WITH(test.vm.call<std::string>(calls, "damage", { ska::NodeValue{ ska::Integer{ 10 } }, ska::NodeValue{ ska::Integer{ 5 } } }), doctest::Contains("expects a string returned value"));
+	CHECK_THROWS_WITH(test.vm.call<ska::Integer>(Script("broken"), "run"), doctest::Contains("could not be compiled"));
 }
 
 TEST_CASE("[ScriptVM] synchronous calls : a failing or waiting function is an error, the VM stays usable") {
 	auto test = ScriptingTest{};
 	const auto calls = Script("calls");
-	CHECK_THROWS_WITH(test.vm.call<long>(calls, "divide", { ska::NodeValue{ 1L }, ska::NodeValue{ 0L } }), doctest::Contains("division by zero"));
-	CHECK_THROWS_WITH(test.vm.call<long>(calls, "waits"), doctest::Contains("cannot wait"));
+	CHECK_THROWS_WITH(test.vm.call<ska::Integer>(calls, "divide", { ska::NodeValue{ ska::Integer{ 1 } }, ska::NodeValue{ ska::Integer{ 0 } } }), doctest::Contains("division by zero"));
+	CHECK_THROWS_WITH(test.vm.call<ska::Integer>(calls, "waits"), doctest::Contains("cannot wait"));
 	CHECK(test.vm.suspendedScripts() == 0);
-	CHECK(test.vm.call<long>(calls, "divide", { ska::NodeValue{ 9L }, ska::NodeValue{ 3L } }) == 3);
+	CHECK(test.vm.call<ska::Integer>(calls, "divide", { ska::NodeValue{ ska::Integer{ 9 } }, ska::NodeValue{ ska::Integer{ 3 } } }) == 3);
 	CHECK(test.vm.start(Script("wait")));
 	CHECK(test.vm.suspendedScripts() == 1);
 }
@@ -285,7 +285,7 @@ TEST_CASE("[ScriptVM] entity handles : a handle of a removed entity is not valid
 	const auto hero = test.entityManager.createEntity();
 	test.entityManager.setName(hero, "hero");
 	test.entityManager.addComponent<ska::InputComponent>(hero, ska::InputComponent{});
-	CHECK(test.handles.handle(hero) == static_cast<long>(hero));
+	CHECK(test.handles.handle(hero) == static_cast<ska::Integer>(hero));
 	CHECK(test.vm.start(Script("handles")));
 	CHECK(test.variable("handle") == static_cast<int>(hero));
 
@@ -301,8 +301,8 @@ TEST_CASE("[ScriptVM] entity handles : a handle of a removed entity is not valid
 		const auto other = test.entityManager.createEntity();
 		REQUIRE(other == hero);
 		test.entityManager.addComponent<ska::InputComponent>(other, ska::InputComponent{});
-		CHECK(test.handles.handle(other) != static_cast<long>(hero));
-		CHECK(!test.handles.find(static_cast<long>(hero)).has_value());
+		CHECK(test.handles.handle(other) != static_cast<ska::Integer>(hero));
+		CHECK(!test.handles.find(static_cast<ska::Integer>(hero)).has_value());
 		CHECK(test.handles.find(test.handles.handle(other)) == other);
 
 		test.vm.update(10);
@@ -316,7 +316,7 @@ TEST_CASE("[ScriptVM] entity handles : a handle of a removed entity is not valid
 	SUBCASE("invalid handles") {
 		CHECK(!test.handles.find(-1).has_value());
 		CHECK_THROWS_WITH(test.handles.entity(-1), doctest::Contains("no entity"));
-		CHECK_THROWS(test.handles.entity(static_cast<long>(hero) + 65536L));
+		CHECK_THROWS(test.handles.entity(static_cast<ska::Integer>(hero) + ska::Integer{ 65536 }));
 	}
 }
 

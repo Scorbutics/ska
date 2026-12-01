@@ -14,7 +14,7 @@ namespace ska {
 	class ASTNode;
 
 	namespace bytecode {
-		using OperandVariant = std::variant<ScriptVariableRef, long, bool, double, StringShared>;
+		using OperandVariant = std::variant<ScriptVariableRef, ska::Integer, bool, double, StringShared>;
 
 		enum class OperandType {
 			EMPTY,

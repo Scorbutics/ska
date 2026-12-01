@@ -29,7 +29,7 @@ namespace {
 				events.push_back("choice " + params[0].convertString());
 				interpreter.suspend();
 				// Ignored : the returned value is the one given when resuming
-				return ska::NodeValue{ 1000L };
+				return ska::NodeValue{ ska::Integer{ 1000 } };
 			});
 			m_builder.bindField("event", [&events](std::vector<ska::NodeValue> params) {
 				events.push_back(params[0].convertString());
@@ -99,7 +99,7 @@ TEST_CASE("[BytecodeInterpreter] Coroutine : function called by the host, with a
 		"	return name + \" x\" + (count: string)\n"
 		"end\n"
 	};
-	auto coroutine = test.start("describe", { ska::NodeValue{ std::make_shared<std::string>("apple") }, ska::NodeValue{ 3L } });
+	auto coroutine = test.start("describe", { ska::NodeValue{ std::make_shared<std::string>("apple") }, ska::NodeValue{ ska::Integer{ 3 } } });
 	CHECK(coroutine.finished());
 	CHECK(*coroutine.result().nodeval<ska::StringShared>() == "apple x3");
 }
@@ -117,7 +117,7 @@ TEST_CASE("[BytecodeInterpreter] Coroutine : suspended by a native function, the
 		"	return total\n"
 		"end\n"
 	};
-	auto coroutine = test.start("run", { ska::NodeValue{ 3L } });
+	auto coroutine = test.start("run", { ska::NodeValue{ ska::Integer{ 3 } } });
 	CHECK(coroutine.suspended());
 	CHECK(Joined(test.events) == "step 0, wait 0");
 
@@ -128,7 +128,7 @@ TEST_CASE("[BytecodeInterpreter] Coroutine : suspended by a native function, the
 	test.resume(coroutine);
 	test.resume(coroutine);
 	CHECK(coroutine.finished());
-	CHECK(coroutine.result().nodeval<long>() == 3);
+	CHECK(coroutine.result().nodeval<ska::Integer>() == 3);
 	CHECK(Joined(test.events) == "step 0, wait 0, step 1, wait 10, step 2, wait 20");
 
 	CHECK_THROWS(test.resume(coroutine));
@@ -147,12 +147,12 @@ TEST_CASE("[BytecodeInterpreter] Coroutine : the value returned by a suspending 
 	};
 	auto right = test.start("ask");
 	CHECK(right.suspended());
-	test.resume(right, ska::NodeValue{ 1L });
+	test.resume(right, ska::NodeValue{ ska::Integer{ 1 } });
 	CHECK(right.finished());
 	CHECK(*right.result().nodeval<ska::StringShared>() == "right");
 
 	auto left = test.start("ask");
-	test.resume(left, ska::NodeValue{ 0L });
+	test.resume(left, ska::NodeValue{ ska::Integer{ 0 } });
 	CHECK(*left.result().nodeval<ska::StringShared>() == "left 0");
 }
 
@@ -181,7 +181,7 @@ TEST_CASE("[BytecodeInterpreter] Coroutine : suspension inside nested function c
 		resumes++;
 	}
 	CHECK(resumes == 3);
-	CHECK(coroutine.result().nodeval<long>() == 201);
+	CHECK(coroutine.result().nodeval<ska::Integer>() == 201);
 	CHECK(Joined(test.events) == "wait 0, wait 1, wait 0");
 }
 
@@ -198,17 +198,17 @@ TEST_CASE("[BytecodeInterpreter] Coroutine : interleaved coroutines share the sc
 		"	return counter\n"
 		"end\n"
 	};
-	auto first = test.start("count", { ska::NodeValue{ std::make_shared<std::string>("a") }, ska::NodeValue{ 2L } });
-	auto second = test.start("count", { ska::NodeValue{ std::make_shared<std::string>("b") }, ska::NodeValue{ 3L } });
+	auto first = test.start("count", { ska::NodeValue{ std::make_shared<std::string>("a") }, ska::NodeValue{ ska::Integer{ 2 } } });
+	auto second = test.start("count", { ska::NodeValue{ std::make_shared<std::string>("b") }, ska::NodeValue{ ska::Integer{ 3 } } });
 	test.resume(first);
 	test.resume(second);
 	test.resume(first);
 	CHECK(first.finished());
-	CHECK(first.result().nodeval<long>() == 4);
+	CHECK(first.result().nodeval<ska::Integer>() == 4);
 	test.resume(second);
 	test.resume(second);
 	CHECK(second.finished());
-	CHECK(second.result().nodeval<long>() == 5);
+	CHECK(second.result().nodeval<ska::Integer>() == 5);
 	CHECK(Joined(test.events) == "a 1, wait 0, b 2, wait 0, a 3, wait 0, b 4, wait 0, b 5, wait 0");
 }
 
@@ -247,8 +247,8 @@ TEST_CASE("[BytecodeInterpreter] Coroutine : a failed coroutine reports its erro
 	CHECK_THROWS(test.resume(failing));
 	CHECK(failing.state() == ska::bytecode::Coroutine::State::FAILED);
 
-	auto working = test.start("twice", { ska::NodeValue{ 21L } });
-	CHECK(working.result().nodeval<long>() == 42);
+	auto working = test.start("twice", { ska::NodeValue{ ska::Integer{ 21 } } });
+	CHECK(working.result().nodeval<ska::Integer>() == 42);
 }
 
 TEST_CASE("[BytecodeInterpreter] Script top level code runs once, even when imported again after a call of one of its functions") {
@@ -262,7 +262,7 @@ TEST_CASE("[BytecodeInterpreter] Script top level code runs once, even when impo
 	};
 	auto coroutine = test.start("run");
 	CHECK(coroutine.finished());
-	CHECK(coroutine.result().nodeval<long>() == 12);
+	CHECK(coroutine.result().nodeval<ska::Integer>() == 12);
 	CHECK(Joined(test.events) == "a top level");
 }
 
@@ -296,9 +296,9 @@ TEST_CASE("[BytecodeInterpreter] Native function : receives a script function (c
 	REQUIRE(test.handlers.size() == 2);
 
 	// The host starts the callbacks as coroutines : they can be suspended
-	auto first = test.data.interpreter->start(test.executor, *test.data.storage, test.handlers[0], { ska::NodeValue{ 1L } });
+	auto first = test.data.interpreter->start(test.executor, *test.data.storage, test.handlers[0], { ska::NodeValue{ ska::Integer{ 1 } } });
 	CHECK(first.finished());
-	auto second = test.data.interpreter->start(test.executor, *test.data.storage, test.handlers[1], { ska::NodeValue{ 2L } });
+	auto second = test.data.interpreter->start(test.executor, *test.data.storage, test.handlers[1], { ska::NodeValue{ ska::Integer{ 2 } } });
 	CHECK(second.suspended());
 	test.resume(second);
 	CHECK(second.finished());

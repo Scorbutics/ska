@@ -25,7 +25,7 @@ TEST_CASE("[BytecodeInterpreter] call frame : recursion keeps the locals of each
 		end
 		out = fact(10)
 	)script");
-	CHECK(result.nodeval<long>() == 3628800);
+	CHECK(result.nodeval<ska::Integer>() == 3628800);
 }
 
 TEST_CASE("[BytecodeInterpreter] call frame : registers of an expression survive a recursive call") {
@@ -39,7 +39,7 @@ TEST_CASE("[BytecodeInterpreter] call frame : registers of an expression survive
 		end
 		out = fib(15)
 	)script");
-	CHECK(result.nodeval<long>() == 610);
+	CHECK(result.nodeval<ska::Integer>() == 610);
 }
 
 TEST_CASE("[BytecodeInterpreter] call frame : recursion inside a filter") {
@@ -59,7 +59,7 @@ TEST_CASE("[BytecodeInterpreter] call frame : recursion inside a filter") {
 		out = total([1, 2, 3], 2)
 	)script");
 	// total(0) = 1*0 + 2*1 + 3*2 = 8, total(d) = 8 + 3 * total(d - 1)
-	CHECK(result.nodeval<long>() == 104);
+	CHECK(result.nodeval<ska::Integer>() == 104);
 }
 
 TEST_CASE("[BytecodeInterpreter] closure : each factory call has its own captured variables") {
@@ -102,7 +102,7 @@ TEST_CASE("[BytecodeInterpreter] closure : variable captured through an intermed
 		end
 		out = Outer(1).Compute()
 	)script");
-	CHECK(result.nodeval<long>() == 111);
+	CHECK(result.nodeval<ska::Integer>() == 111);
 }
 
 TEST_CASE("[BytecodeInterpreter] closure : local recursive function capturing itself") {
@@ -119,7 +119,7 @@ TEST_CASE("[BytecodeInterpreter] closure : local recursive function capturing it
 		end
 		out = Outer(4)
 	)script");
-	CHECK(result.nodeval<long>() == 10);
+	CHECK(result.nodeval<ska::Integer>() == 10);
 }
 
 TEST_CASE("[BytecodeInterpreter] typing : filter iterator over objects keeps the type of the elements") {
@@ -144,7 +144,7 @@ TEST_CASE("[BytecodeInterpreter] typing : filter iterator over objects keeps the
 		end
 		out = count(Node(3))
 	)script");
-	CHECK(result.nodeval<long>() == 15);
+	CHECK(result.nodeval<ska::Integer>() == 15);
 }
 
 TEST_CASE("[BytecodeInterpreter] typing : a method uses a method of another instance of its own factory") {
@@ -168,7 +168,7 @@ TEST_CASE("[BytecodeInterpreter] typing : a method uses a method of another inst
 		end
 		out = Node(3).Count()
 	)script");
-	CHECK(result.nodeval<long>() == 15);
+	CHECK(result.nodeval<ska::Integer>() == 15);
 }
 
 TEST_CASE("[BytecodeInterpreter] closure : self recursive local function used after its enclosing function returned") {
@@ -188,7 +188,7 @@ TEST_CASE("[BytecodeInterpreter] closure : self recursive local function used af
 		end
 		out = Make().run(4)
 	)script");
-	CHECK(result.nodeval<long>() == 10);
+	CHECK(result.nodeval<ska::Integer>() == 10);
 }
 
 TEST_CASE("[BytecodeInterpreter] closure : nested function calling the enclosing recursive function by its name") {
@@ -208,5 +208,5 @@ TEST_CASE("[BytecodeInterpreter] closure : nested function calling the enclosing
 		end
 		out = Outer(5)
 	)script");
-	CHECK(result.nodeval<long>() == 5);
+	CHECK(result.nodeval<ska::Integer>() == 5);
 }

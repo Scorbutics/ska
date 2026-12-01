@@ -18,14 +18,14 @@ SKALANG_BYTECODE_INTERPRETER_COMMAND_DECLARE(SUB_ARR)(ExecutionContext& context,
 	throw std::runtime_error("invalid array range deletion with an array size of " + std::to_string(rightSide.size()));
   }
 
-  const auto firstVal = rightSide[0].nodeval<long>();
+  const auto firstVal = rightSide[0].nodeval<ska::Integer>();
   if(firstVal < 0) {
 	throw std::runtime_error("invalid array range deletion : the first value is negative");
   }
 
-  long lastVal;
+  ska::Integer lastVal;
   if(rightSide.size() == 2) {
-	lastVal = rightSide[1].nodeval<long>();
+	lastVal = rightSide[1].nodeval<ska::Integer>();
 	if(lastVal < 0) {
   	throw std::runtime_error("invalid array range deletion : the last value is negative");
 	} else if(firstVal > lastVal) {

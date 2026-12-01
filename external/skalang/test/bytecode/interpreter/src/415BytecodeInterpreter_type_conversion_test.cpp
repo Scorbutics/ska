@@ -19,7 +19,7 @@ TEST_CASE("[BytecodeInterpreter] explicit type conversion string => int") {
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	auto firstCellValue = res.nodeval<long>();
+	auto firstCellValue = res.nodeval<ska::Integer>();
 	CHECK(firstCellValue == 3);
 }
 
@@ -29,7 +29,7 @@ TEST_CASE("[BytecodeInterpreter] explicit type conversion string => int + with c
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto interpreted = data.interpreter->interpret(gen.id(), *data.storage);
 	auto res = interpreted->variable(0);
-	auto firstCellValue = res.nodeval<long>();
+	auto firstCellValue = res.nodeval<ska::Integer>();
 	CHECK(firstCellValue == 17);
 }
 
@@ -59,10 +59,10 @@ TEST_CASE("[BytecodeInterpreter] type conversion + int => array (back)") {
 	auto res = interpreted->variable(0);
 	auto firstCellValue = res.nodeval<ska::NodeValueArray>();
   CHECK(firstCellValue->size() == 4);
-	CHECK((*firstCellValue)[0].nodeval<long>() == 7);
-  CHECK((*firstCellValue)[1].nodeval<long>() == 12);
-  CHECK((*firstCellValue)[2].nodeval<long>() == 25);
-  CHECK((*firstCellValue)[3].nodeval<long>() == 3);
+	CHECK((*firstCellValue)[0].nodeval<ska::Integer>() == 7);
+  CHECK((*firstCellValue)[1].nodeval<ska::Integer>() == 12);
+  CHECK((*firstCellValue)[2].nodeval<ska::Integer>() == 25);
+  CHECK((*firstCellValue)[3].nodeval<ska::Integer>() == 3);
 }
 
 TEST_CASE("[BytecodeInterpreter] type conversion + int => array (front)") {
@@ -73,8 +73,8 @@ TEST_CASE("[BytecodeInterpreter] type conversion + int => array (front)") {
 	auto res = interpreted->variable(0);
 	auto firstCellValue = res.nodeval<ska::NodeValueArray>();
 	CHECK(firstCellValue->size() == 4);
-	CHECK((*firstCellValue)[0].nodeval<long>() == 3);
-  CHECK((*firstCellValue)[1].nodeval<long>() == 7);
-  CHECK((*firstCellValue)[2].nodeval<long>() == 12);
-  CHECK((*firstCellValue)[3].nodeval<long>() == 25);
+	CHECK((*firstCellValue)[0].nodeval<ska::Integer>() == 3);
+  CHECK((*firstCellValue)[1].nodeval<ska::Integer>() == 7);
+  CHECK((*firstCellValue)[2].nodeval<ska::Integer>() == 12);
+  CHECK((*firstCellValue)[3].nodeval<ska::Integer>() == 25);
 }

@@ -46,7 +46,7 @@ ska::scripting::DevModule::DevModule(ScriptVM& vm) :
 	});
 
 	m_builder.bindField("steps", [](std::vector<NodeValue>) {
-		return NodeValue{ static_cast<long>(DevConsole::get().steps()) };
+		return NodeValue{ static_cast<ska::Integer>(DevConsole::get().steps()) };
 	});
 
 	m_builder.bindField("states", [](std::vector<NodeValue>) {
@@ -71,7 +71,7 @@ ska::scripting::DevModule::DevModule(ScriptVM& vm) :
 
 	m_builder.bindField("press", [this](std::vector<NodeValue> params) {
 		const auto& key = StringParameter(params[0]);
-		const auto steps = params[1].nodeval<long>();
+		const auto steps = params[1].nodeval<ska::Integer>();
 		auto pending = std::make_shared<Pending>();
 		const auto known = DevConsole::get().press(key, static_cast<unsigned int>(steps > 0 ? steps : 1), [pending](DevReply reply) {
 			pending->done = true;
@@ -100,7 +100,7 @@ ska::scripting::DevModule::DevModule(ScriptVM& vm) :
 
 	m_builder.bindField("step", [this](std::vector<NodeValue> params) {
 		auto& console = DevConsole::get();
-		const auto steps = params[0].nodeval<long>();
+		const auto steps = params[0].nodeval<ska::Integer>();
 		if (steps <= 0) {
 			return NodeValue{};
 		}

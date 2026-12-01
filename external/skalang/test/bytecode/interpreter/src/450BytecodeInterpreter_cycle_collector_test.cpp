@@ -61,7 +61,7 @@ TEST_CASE("[BytecodeInterpreter] cycle collector : unreachable cycles are collec
 	auto executor = data.interpreter->interpret(gen.id(), *data.storage);
 
 	// "kept" is used after each periodic collection : a wrong collection would have broken its cycle
-	CHECK(executor->variable(gen.id()).nodeval<long>() == 6000);
+	CHECK(executor->variable(gen.id()).nodeval<ska::Integer>() == 6000);
 
 	// Periodic collections freed the garbage cycles during the interpretation : only the ones created since the last
 	// collection are left (each loop iteration creates a garbage cycle, 3000 iterations in total)
@@ -109,7 +109,7 @@ TEST_CASE("[BytecodeInterpreter] cycle collector : a map referenced by a closure
 	auto [script, data] = Interpret(progStr);
 	auto& gen = data.generator->generate(*data.storage, std::move(script));
 	auto executor = data.interpreter->interpret(gen.id(), *data.storage);
-	CHECK(executor->variable(gen.id()).nodeval<long>() == 10);
+	CHECK(executor->variable(gen.id()).nodeval<ska::Integer>() == 10);
 	// Each call left a cycle : the map, the closure, the cell of "callbacks"
 	CHECK(executor->collector().collect() > 0);
 	CHECK(executor->collector().collect() == 0);

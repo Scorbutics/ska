@@ -32,7 +32,7 @@ ska::bytecode::InstructionOutput ska::bytecode::GenerateStringArray(const std::v
 	if (!pushed.empty()) {
 		result.push(Instruction{ Command::PUSH, std::move(pushed) });
 	}
-	result.push(Instruction{ Command::POP_IN_ARR, context.queryNextRegister(), Operand{ static_cast<long>(names.size()), OperandType::PURE } });
+	result.push(Instruction{ Command::POP_IN_ARR, context.queryNextRegister(), Operand{ static_cast<ska::Integer>(names.size()), OperandType::PURE } });
 	return result;
 }
 
@@ -88,7 +88,7 @@ ska::bytecode::InstructionOutput ska::bytecode::GeneratorOperator<ska::Operator:
 			const auto equal = context.queryNextRegister();
 			test.push(TypeConversionBinary(LogicalOperator::EQUALITY,
 				{ subjectType, subject }, { valueNode.type().value(), valueOperand }, { Type::MakeBuiltIn<ExpressionType::BOOLEAN>(), equal }));
-			test.push(Instruction{ Command::JUMP_NIF, Operand{ 1L, OperandType::PURE }, equal });
+			test.push(Instruction{ Command::JUMP_NIF, Operand{ ska::Integer{ 1 }, OperandType::PURE }, equal });
 			branch.tests.push_back(std::move(test));
 		}
 		auto value = generateNext(context.next(branchNode[0]));
@@ -106,7 +106,7 @@ ska::bytecode::InstructionOutput ska::bytecode::GeneratorOperator<ska::Operator:
 			// else
 			assembled.push(std::move(branch.value));
 		} else {
-			branch.value.push(Instruction{ Command::JUMP_REL, Operand{ static_cast<long>(tail.size()), OperandType::PURE } });
+			branch.value.push(Instruction{ Command::JUMP_REL, Operand{ static_cast<ska::Integer>(tail.size()), OperandType::PURE } });
 			// After a test : the remaining tests and the jump over the result
 			auto remaining = std::vector<std::size_t>(branch.tests.size(), 1u);
 			for (auto testIndex = branch.tests.size(); testIndex-- > 1;) {
@@ -115,9 +115,9 @@ ska::bytecode::InstructionOutput ska::bytecode::GeneratorOperator<ska::Operator:
 			for (std::size_t testIndex = 0; testIndex < branch.tests.size(); testIndex++) {
 				assembled.push(std::move(branch.tests[testIndex]));
 				// Equal : to the result
-				assembled.push(Instruction{ Command::JUMP_REL, Operand{ static_cast<long>(remaining[testIndex]), OperandType::PURE } });
+				assembled.push(Instruction{ Command::JUMP_REL, Operand{ static_cast<ska::Integer>(remaining[testIndex]), OperandType::PURE } });
 			}
-			assembled.push(Instruction{ Command::JUMP_REL, Operand{ static_cast<long>(branch.value.size()), OperandType::PURE } });
+			assembled.push(Instruction{ Command::JUMP_REL, Operand{ static_cast<ska::Integer>(branch.value.size()), OperandType::PURE } });
 			assembled.push(std::move(branch.value));
 		}
 		assembled.push(std::move(tail));
