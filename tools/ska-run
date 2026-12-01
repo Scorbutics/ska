@@ -243,10 +243,20 @@ def cmd_up(args):
     return 0
 
 
+def signal_group(pid, number):
+    try:
+        os.killpg(pid, number)
+    except ProcessLookupError:
+        pass  # it ended by itself meanwhile : what was asked
+
+
 def stop_xvfb(record):
     pid = record.get("xvfb_pid")
     if pid and alive(pid):
-        os.kill(pid, signal.SIGTERM)
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
 
 
 def cmd_down(args):
@@ -260,19 +270,19 @@ def cmd_down(args):
             console_request(record["console"], "quit", 5)
         except (OSError, ValueError):
             stopped_by = "SIGTERM"
-            os.killpg(pid, signal.SIGTERM)
+            signal_group(pid, signal.SIGTERM)
         deadline = time.time() + args.timeout
         while alive(pid) and time.time() < deadline:
             time.sleep(0.1)
         if alive(pid):
             if stopped_by != "SIGTERM":
-                os.killpg(pid, signal.SIGTERM)
+                signal_group(pid, signal.SIGTERM)
                 stopped_by = "SIGTERM (no exit after quit)"
                 deadline = time.time() + 5
                 while alive(pid) and time.time() < deadline:
                     time.sleep(0.1)
             if alive(pid):
-                os.killpg(pid, signal.SIGKILL)
+                signal_group(pid, signal.SIGKILL)
                 stopped_by = "SIGKILL"
     stop_xvfb(record)
     # The shell writes the exit code once the game is gone
