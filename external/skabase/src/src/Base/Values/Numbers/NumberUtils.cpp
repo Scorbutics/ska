@@ -22,6 +22,10 @@ public:
 
 RandomGeneratorHolder RGH;
 
+void ska::NumberUtils::reseed(const unsigned int seed) {
+	RGH.rng.seed(seed);
+}
+
 unsigned int ska::NumberUtils::seed() {
 	return RGH.seed;
 }

@@ -28,6 +28,8 @@ namespace ska{
 		static unsigned int seed();
 		static bool seedFromEnvironment();
 		static unsigned int newSeed();
+		// The draws from now on (a check in a game already running) : the same seed gives the same ones
+		static void reseed(unsigned int seed);
 		static double arctan(float x, float y);
 
 		template <typename T>
