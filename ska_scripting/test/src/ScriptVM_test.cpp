@@ -298,6 +298,8 @@ TEST_CASE("[ScriptVM] entity handles : a handle of a removed entity is not valid
 
 	SUBCASE("the entity was removed, and its id reused") {
 		test.entityManager.removeEntity(hero);
+		// (Given again once the systems are told)
+		test.entityManager.refresh();
 		const auto other = test.entityManager.createEntity();
 		REQUIRE(other == hero);
 		test.entityManager.addComponent<ska::InputComponent>(other, ska::InputComponent{});

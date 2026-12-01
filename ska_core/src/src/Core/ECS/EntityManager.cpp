@@ -1,5 +1,6 @@
 #include "Core/__internalConfig/LoggerConfig.h"
 #include "EntityManager.h"
+#include <algorithm>
 #include "../Exceptions/IllegalStateException.h"
 #include "../Exceptions/ExceptionTrigger.h"
 #include "Base/Values/Strings/StringUtils.h"
@@ -13,11 +14,18 @@ void ska::EntityManager::commonRemoveComponent(const EntityId& entity, Component
 }
 
 void ska::EntityManager::refresh() {
-    for(const auto& entity : m_alteredEntities) {
-			auto event = EntityEventType {EntityEventTypeEnum::COMPONENT_ALTER, m_componentMask[entity], entity};
-			notifyObservers(event);
-    }
-    m_alteredEntities.clear();
+	// (What changes meanwhile : the next time)
+	const auto altered = std::move(m_alteredEntities);
+	m_alteredEntities = {};
+	const auto freed = static_cast<std::ptrdiff_t>(m_freedEntities.size());
+	for (const auto& entity : altered) {
+		auto event = EntityEventType {EntityEventTypeEnum::COMPONENT_ALTER, m_componentMask[entity], entity};
+		notifyObservers(event);
+	}
+	// (Given all the same meanwhile, when there was no other one left : fewer of them)
+	const auto told = m_freedEntities.begin() + std::min(freed, static_cast<std::ptrdiff_t>(m_freedEntities.size()));
+	m_deletedEntities.insert(m_deletedEntities.end(), m_freedEntities.begin(), told);
+	m_freedEntities.erase(m_freedEntities.begin(), told);
 }
 
 
@@ -36,8 +44,13 @@ ska::EntityId ska::EntityManager::createEntityNoThrow() {
 		m_entities.erase(std::begin(m_entities));
 	}
 
+	// (No other id left : those just freed, all the same)
+	if (m_deletedEntities.empty() && m_entities.size() + m_freedEntities.size() >= SKA_ECS_MAX_ENTITIES) {
+		std::swap(m_deletedEntities, m_freedEntities);
+	}
 	if (m_deletedEntities.empty()) {
-		newId = EntityId{m_entities.size()};
+		// (All the ids given so far : living, or removed and not given again yet)
+		newId = EntityId{m_entities.size() + m_freedEntities.size()};
 		SLOG(LogLevel::Info) << "Creating new entity id \"" << newId << "\"";
 	} else {
 		newId = m_deletedEntities[m_deletedEntities.size() - 1];
@@ -99,7 +112,7 @@ void ska::EntityManager::innerRemoveEntity(const EntityId& entity, ECSEvent& ecs
 		pool->drop(entity);
 	}
 
-	m_deletedEntities.push_back(entity);
+	m_freedEntities.push_back(entity);
 
 	m_alteredEntities.insert(entity);
 	

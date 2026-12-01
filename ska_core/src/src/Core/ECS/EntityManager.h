@@ -54,6 +54,8 @@ namespace ska {
 		void removeEntities(const std::unordered_set<EntityId>& exceptions = std::unordered_set<ska::EntityId>{});
 		void refreshEntity(const EntityId& entity);
 		void refreshEntities();
+		// Removed since the last refresh : the systems are told at the refresh, none of these ids is given again until then
+		const EntityIdContainer& freed() const { return m_freedEntities; }
 		void refresh();
 
 		template <class T>
@@ -173,6 +175,8 @@ namespace ska {
 		std::unordered_set<EntityId> m_entities;
 		std::unordered_set<EntityId> m_alteredEntities;
 		EntityIdContainer m_deletedEntities;
+		// Removed since the last refresh : the systems still have them, their ids are not given again until they are told
+		EntityIdContainer m_freedEntities;
 
 		std::array<EntityComponentsMask, SKA_ECS_MAX_ENTITIES> m_componentMask;
 		std::vector<std::unique_ptr<ComponentPool>> m_componentHolders;

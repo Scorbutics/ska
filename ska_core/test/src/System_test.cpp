@@ -72,3 +72,30 @@ TEST_CASE("[System]") {
 		CHECK(system.read.entitiesRefreshed_.empty());
 	}
 }
+
+TEST_CASE("[System] What was removed in the step is not seen any more, before the refresh") {
+	auto ged = ska::GameEventDispatcher{};
+	auto em = ska::EntityManager{ ged };
+	auto system = MockSystemConcrete<ska::RequiredComponent<int>, ska::PossibleComponent<>>{ em };
+	const auto gone = em.createEntity();
+	const auto kept = em.createEntity();
+	em.addComponent(gone, 1);
+	em.addComponent(kept, 2);
+	em.refresh();
+	system.update(0);
+	CHECK(system.read.entitiesRefreshed_.size() == 2);
+
+	em.removeEntity(gone);
+	// (Another one made in the same step, of the same kind : seen once it is told)
+	const auto made = em.createEntity();
+	em.addComponent(made, 3);
+	system.update(0);
+	CHECK(system.read.entitiesRefreshed_.size() == 1);
+	CHECK(system.read.entitiesRefreshed_.count(kept) == 1);
+
+	em.refresh();
+	system.update(0);
+	CHECK(system.read.entitiesRefreshed_.size() == 2);
+	CHECK(system.read.entitiesRefreshed_.count(made) == 1);
+}
+

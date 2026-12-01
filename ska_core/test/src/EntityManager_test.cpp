@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <unordered_set>
+#include <vector>
 #include <doctest.h>
 #include "LoggerConfig.h"
 #include "Core/ECS/EntityManager.h"
@@ -279,5 +281,72 @@ TEST_CASE("[EntityManager] A component held by several owners") {
 		em.hold<ComponentTest1>(entity);
 		em.removeEntity(entity);
 		CHECK(!em.held<ComponentTest1>(entity));
+	}
+}
+
+TEST_CASE("[EntityManager] An id freed is given again only once the systems are told") {
+	auto ged = ska::GameEventDispatcher{};
+	auto em = ska::EntityManager{ ged };
+	const auto a = em.createEntity();
+	const auto b = em.createEntity();
+	em.refresh();
+
+	SUBCASE("Before the refresh : another id ; after it : that one") {
+		em.removeEntity(a);
+		const auto c = em.createEntity();
+		CHECK(c != a);
+		CHECK(c != b);
+		em.refresh();
+		CHECK(em.createEntity() == a);
+	}
+
+	SUBCASE("Many of them : never one that lives") {
+		auto living = std::unordered_set<ska::EntityId>{ a, b };
+		for (auto round = 0; round < 200; round++) {
+			const auto gone = *living.begin();
+			em.removeEntity(gone);
+			living.erase(gone);
+			for (auto k = 0; k < 1 + round % 3; k++) {
+				const auto made = em.createEntity();
+				CHECK(living.insert(made).second);
+				CHECK(made != gone);
+			}
+			if (round % 4 == 0) {
+				em.refresh();
+			}
+		}
+	}
+
+	SUBCASE("All the ids given : those just freed, all the same") {
+		auto last = std::vector<ska::EntityId>{};
+		for (auto k = 2; k < ska::SKA_ECS_MAX_ENTITIES; k++) {
+			last.push_back(em.createEntity());
+		}
+		em.removeEntity(last.back());
+		CHECK(em.createEntity() == last.back());
+	}
+
+	SUBCASE("Made while the systems are told : never one that lives, nor one set aside") {
+		struct Maker : public ska::Observer<const ska::EntityEventType> {
+			explicit Maker(ska::EntityManager& entities) : ska::Observer<const ska::EntityEventType>([this](const ska::EntityEventType&) {
+				if (!done) {
+					done = true;
+					made = em.createEntity();
+				}
+				return true;
+			}), em(entities) {}
+			ska::EntityManager& em;
+			bool done = false;
+			ska::EntityId made{};
+		};
+		auto maker = Maker{ em };
+		em.addObserver(maker);
+		em.removeEntity(a);
+		em.refresh();
+		CHECK(maker.done);
+		CHECK(maker.made != a);
+		CHECK(maker.made != b);
+		em.removeObserver(maker);
+		CHECK(em.createEntity() == a);
 	}
 }

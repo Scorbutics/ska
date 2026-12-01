@@ -54,6 +54,10 @@ namespace ska {
         void operator=(const SystemType& sys) = delete;
 
 	    void update(unsigned int ellapsedTime) override {
+			// (What was removed earlier in this step, by a script, another system : it would act on what is not there any more)
+			for (const auto& entity : m_entityManager.freed()) {
+				m_processed.erase(entity);
+			}
             refresh(ellapsedTime);
             if (!m_toDelete.empty()) {
                 for (auto entity : m_toDelete) {
