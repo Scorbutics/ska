@@ -8,6 +8,7 @@
 #include "Graphic/SDLTTFLibrary.h"
 
 std::string ska::SDLFont::DEFAULT_FONT_FILE = "resources/Fonts/FiraSans-Medium.ttf";
+std::vector<std::string> ska::SDLFont::FAMILIES;
 
 ska::SDLFont::SDLFont() {
 	m_fontC = nullptr;
@@ -16,7 +17,8 @@ ska::SDLFont::SDLFont() {
 
 ska::SDLFont::SDLFont(unsigned int fontSize) {
 	m_fontC = nullptr;
-	open(DEFAULT_FONT_FILE, fontSize);
+	const auto family = fontSize / FAMILY;
+	open(family == 0 || family > FAMILIES.size() ? DEFAULT_FONT_FILE : FAMILIES[family - 1], fontSize % FAMILY);
 }
 
 void ska::SDLFont::open(const std::string& fontFile, unsigned int fontSize) {
