@@ -24,8 +24,14 @@ namespace ska {
 		std::vector<LayerEventPtr> loadEvents(unsigned int widthLayer, unsigned int heightLayer) const override;
 		const std::string& getName() const override;
 
-		// The flat tiles of the layers (TileProperties::base -1) : under everything (the layer i at FlatLayersPriority + i)
+		// The flat tiles of the layers (TileProperties::base -1) : under everything (the layer i at FlatLayersPriority + i * FlatLayersStep).
+		// Between the first one and the next : the pictures of the ground (GroundPictures), then what a game draws on them (ex : a light)
 		static constexpr int FlatLayersPriority = -1000;
+		static constexpr int FlatLayersStep = 4;
+		static constexpr int GroundPicturesPriority = FlatLayersPriority + 1;
+		static constexpr int GroundEffectsPriority = FlatLayersPriority + 2;
+		// The file of the pictures of the ground of a map, beside its layers
+		static std::string groundPicturesFile(const std::string& levelPath) { return levelPath + "/ground.txt"; }
 
 	private:
 		// The first layers (the ground) : their tiles with no base are flat ; after them, a tile with no base stands on

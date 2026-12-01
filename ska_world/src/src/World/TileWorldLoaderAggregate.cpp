@@ -5,6 +5,8 @@
 #include "LayerRenderable.h"
 #include "TileWorld.h"
 #include "LayerEventLoaderText.h"
+#include <fstream>
+#include "GroundPictures.h"
 #include "LayerDepthRenderable.h"
 
 ska::TileWorldLoaderAggregate::TileWorldLoaderAggregate(
@@ -44,7 +46,10 @@ std::vector<ska::LayerRenderablePtr> ska::TileWorldLoaderAggregate::loadGraphics
 			bases.push_back(base < 0 && tile.has_value() && index >= m_layerFixed ? 0 : base);
 		}
 		renderables.push_back(std::make_unique<LayerDepthRenderable>(loader.loadAnimations(tileset), bases, tileset.getTexture(), blockSize,
-			FlatLayersPriority + static_cast<int>(index), m_sortedLayersPriority + static_cast<int>(index), origin, tileset.getBlend()));
+			FlatLayersPriority + static_cast<int>(index) * FlatLayersStep, m_sortedLayersPriority + static_cast<int>(index), origin, tileset.getBlend()));
+	}
+	if (auto file = std::ifstream{ groundPicturesFile(m_levelPath) }) {
+		renderables.push_back(std::make_unique<GroundPictures>(ReadGroundPictures(file), blockSize, GroundPicturesPriority, origin));
 	}
 	return renderables;
 }

@@ -61,7 +61,8 @@ std::unique_ptr<ska::TileWorld::Chunk> ska::TileWorld::buildChunk(const Point<in
 	const auto origin = Point<int>{ chunk.x * static_cast<int>(blocksX * m_blockSize), chunk.y * static_cast<int>(blocksY * m_blockSize) };
 	auto graphics = loader.loadGraphics(tileset, m_blockSize, origin);
 
-	if (collisions.empty() || graphics.empty() || collisions.layers() != graphics.size()) {
+	// (A drawing a layer, and the pictures of its ground)
+	if (collisions.empty() || graphics.empty() || graphics.size() < collisions.layers()) {
 		ExceptionTrigger<IllegalStateException>("Map invalide : pas suffisamment de donnees concernant les couches.");
 	}
 
