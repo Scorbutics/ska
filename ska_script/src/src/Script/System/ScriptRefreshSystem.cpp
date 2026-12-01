@@ -194,7 +194,7 @@ void ska::ScriptRefreshSystem::refresh(unsigned int ellapsedTime) {
 		// Once when the entity enters a block (not at each frame while it stays on it : ex a door would teleport again
 		// and again) : MOVE_OUT for the block it leaves, MOVE_IN for the block it enters
 		const auto blockSize = static_cast<int>(m_scriptPositionedGetter.getBlockSize());
-		const auto center = Point<int>{ static_cast<int>(pos.x), static_cast<int>(pos.y) };
+		const auto center = Point<int>{ static_cast<int>(pos.x) + sac.standsAside, static_cast<int>(pos.y) };
 		const auto block = Point<int>{ center.x / blockSize, center.y / blockSize };
 		if (blockSize > 0 && block != sac.enteredBlock) {
 			const auto left = sac.enteredBlock;

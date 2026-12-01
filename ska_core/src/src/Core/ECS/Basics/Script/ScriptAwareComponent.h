@@ -15,6 +15,8 @@ namespace ska {
 		// The walls touched by its physics shape run their scripts (TOUCH). False : only the touches sent by a movement system
 		// (WorldCollisionComponent::fromPhysics false, ex : the player pushing against a wall, not sliding along it)
 		bool physicsTouches = true;
+		// Where it stands, from the center of its hitbox (pixels across) : the block under it (ex : its feet are not in the middle of its drawing)
+		int standsAside = 0;
 	};
 }
 SKA_DECLARE_COMPONENT(ska::ScriptAwareComponent);
