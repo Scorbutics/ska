@@ -1,3 +1,6 @@
+#ifdef __EMSCRIPTEN__
+#include <unordered_map>
+#endif
 #include "Base/SkaConstants.h"
 #if defined(SKA_PLATFORM_LINUX)
 #include <string>
@@ -73,6 +76,20 @@ bool ska::FileUtilsUnix::isAbsolutePath(const std::string& path) {
 }
 
 std::string ska::FileUtilsUnix::getCanonicalPath(const std::string& path) {
+#ifdef __EMSCRIPTEN__
+  // The web : a realpath asks the page for each part of the path (a script and its imports : tens of milliseconds on a
+  // phone). The paths found are kept : the game changes no link nor its working directory
+  static auto found = std::unordered_map<std::string, std::string>{};
+  if (const auto known = found.find(path); known != found.end()) {
+    return known->second;
+  }
+  if (char* resolved = realpath(path.c_str(), NULL); resolved != NULL) {
+    const auto result = found.emplace(path, resolved).first->second;
+    free(resolved);
+    return result;
+  }
+  return path;
+#endif
   char* mallocedPath = realpath(path.c_str(), NULL);
   try {
     auto result = mallocedPath == NULL ? path : std::string {mallocedPath};

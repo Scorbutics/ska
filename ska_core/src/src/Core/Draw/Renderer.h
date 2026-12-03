@@ -1,5 +1,7 @@
 #pragma once
 #include <cstdint>
+#include <utility>
+#include <vector>
 
 #include "../Rectangle.h"
 #include "../Point.h"
@@ -84,6 +86,12 @@ namespace ska {
 		// The transparency of the picture set in a rectangle, its colors kept : in the world (beginWorld), a mask for the world
 		// shader (the alpha it reads), 255 elsewhere
 		virtual void drawAlphaRect(unsigned char, const Rectangle&) const {}
+		// As drawAlphaRect for each, in their order : many at once cost much less (one call to draw)
+		virtual void drawAlphaRects(const std::vector<std::pair<unsigned char, Rectangle>>& rects) const {
+			for (const auto& [alpha, r] : rects) {
+				drawAlphaRect(alpha, r);
+			}
+		}
 
 		// A fragment shader run on the whole screen (post-processing) at each frame, nullptr : none
 		virtual void setScreenShader(const Shader*) {}

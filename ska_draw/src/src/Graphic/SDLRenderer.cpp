@@ -105,10 +105,39 @@ void ska::SDLRenderer::drawColorRect(const Color& c, const Rectangle& r) const {
 	SDLLibrary::get().setRenderDrawColor(*m_renderer, m_currentRenderColor.r, m_currentRenderColor.g, m_currentRenderColor.b, m_currentRenderColor.a);
 }
 
-void ska::SDLRenderer::drawAlphaRect(const unsigned char alpha, const Rectangle& r) const {
+namespace {
 	// SDL_ComposeCustomBlendMode(ZERO, ONE, ADD, ONE, ZERO, ADD) : the colors of the target, the alpha of the drawing (its value
 	// is a part of the ABI of SDL3, SDL is loaded at run time)
 	constexpr auto AlphaOnly = 0x1U | (0x1U << 4) | (0x2U << 8) | (0x1U << 16) | (0x2U << 20) | (0x1U << 24);
+}
+
+void ska::SDLRenderer::drawAlphaRects(const std::vector<std::pair<unsigned char, Rectangle>>& rects) const {
+	if (rects.empty()) {
+		return;
+	}
+	// (Kept from a frame to the next)
+	static auto vertices = std::vector<SDL_Vertex>{};
+	static auto indices = std::vector<int>{};
+	vertices.clear();
+	indices.clear();
+	for (const auto& [alpha, r] : rects) {
+		const auto first = static_cast<int>(vertices.size());
+		const auto color = SDL_FColor{ 0.F, 0.F, 0.F, static_cast<float>(alpha) / 255.F };
+		const auto x = static_cast<float>(r.x), y = static_cast<float>(r.y), right = static_cast<float>(r.x + r.w), bottom = static_cast<float>(r.y + r.h);
+		for (const auto& corner : { SDL_FPoint{ x, y }, SDL_FPoint{ right, y }, SDL_FPoint{ right, bottom }, SDL_FPoint{ x, bottom } }) {
+			vertices.push_back(SDL_Vertex{ corner, color, SDL_FPoint{ 0.F, 0.F } });
+		}
+		for (const auto corner : { 0, 1, 2, 0, 2, 3 }) {
+			indices.push_back(first + corner);
+		}
+	}
+	const auto& sdl = SDLLibrary::get();
+	sdl.setRenderDrawBlendMode(*m_renderer, static_cast<SDL_BlendMode>(AlphaOnly));
+	sdl.renderColorGeometry(*m_renderer, vertices.data(), static_cast<int>(vertices.size()), indices.data(), static_cast<int>(indices.size()));
+	sdl.setRenderDrawBlendMode(*m_renderer, SDL_BLENDMODE_NONE);
+}
+
+void ska::SDLRenderer::drawAlphaRect(const unsigned char alpha, const Rectangle& r) const {
 	const auto& sdl = SDLLibrary::get();
 	sdl.setRenderDrawBlendMode(*m_renderer, static_cast<SDL_BlendMode>(AlphaOnly));
 	drawColorRect(Color(0, 0, 0, alpha), r);

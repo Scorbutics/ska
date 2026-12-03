@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <memory>
 
 #include "State/StateHolder.h"
@@ -50,9 +51,20 @@ namespace ska {
 			emscripten_set_main_loop_arg([](void* core) {
 				auto& self = *static_cast<GameCore*>(core);
 				try {
+					const auto profiled = std::chrono::steady_clock::now();
 					self.frame();
-					// The frames drawn, for the tools driving the page (tools/web/sad-web : the game is ready)
-					EM_ASM({ Module.skaFrames = (Module.skaFrames || 0) + 1; });
+					const auto spent = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - profiled).count();
+					Profiler::frame(spent);
+					// The frames drawn, for the tools driving the page (tools/web/sad-web : the game is ready) ; their times, when a tool asks
+					// for them (Module.skaFrameTimes : [its start, its duration, ms])
+					EM_ASM({
+						Module.skaFrames = (Module.skaFrames || 0) + 1;
+						const times = Module.skaFrameTimes;
+						if (times) {
+							times.push([performance.now() - $0, $0]);
+							if (times.length > 100000) times.splice(0, 50000);
+						}
+					}, static_cast<double>(spent) / 1000.);
 				} catch (TerminateProcessException& tpe) {
 					emscripten_cancel_main_loop();
 					self.onTerminate(tpe);
@@ -95,6 +107,8 @@ namespace ska {
 		}
 
     private:
+		static constexpr float MaxCatchUpSteps = 6.F;
+
 		bool reduceAccumulatorAndEventUpdate(float& accumulator, float ti) {
 			while (accumulator >= ti) {
 				const auto stateChange = eventUpdate(static_cast<unsigned int>(ti));
@@ -169,7 +183,9 @@ namespace ska {
 			const auto ellapsedTime = t - m_frameTime;
 			m_frameTime = t;
 
-			m_accumulator += ellapsedTime;
+			// A long frame (a load, a slow device) is not caught up whole : more steps than that make the next frame longer
+			// still, and the next one (a spiral). The game slows down instead
+			m_accumulator = std::min(m_accumulator + static_cast<float>(ellapsedTime), ti * MaxCatchUpSteps);
 			if (reduceAccumulatorAndEventUpdate(m_accumulator, ti)) {
 				FrameClock::drawing(1.F);
 				graphicUpdate(ellapsedTime);

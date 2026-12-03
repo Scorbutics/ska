@@ -27,6 +27,11 @@ void ska::SDLFont::open(const std::string& fontFile, unsigned int fontSize) {
 	if (m_fontC == nullptr) {
 		ExceptionTrigger<ska::FileException>("Erreur lors de l'ouverture de la police : " + std::string(SDLLibrary::get().getError()));
 	}
+#ifdef __EMSCRIPTEN__
+	// The web : without hinting (the interpreter of the font was most of the time of a text first drawn, ex : the screen of
+	// a clash on a phone ; drawn smooth, a letter hardly differs)
+	SDLTTFLibrary::get().disableHinting(*m_fontC);
+#endif
 }
 
 TTF_Font* ska::SDLFont::getInstance() {

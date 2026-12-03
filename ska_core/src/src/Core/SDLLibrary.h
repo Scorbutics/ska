@@ -320,6 +320,11 @@ namespace ska {
 			return Result(callSDL(SDL_RENDER_COPY_EX)(&renderer, &texture, src == nullptr ? nullptr : &floatSrc, dst == nullptr ? nullptr : &floatDst, angle, center == nullptr ? nullptr : &floatCenter, flip));
 		}
 
+		// Triangles of colours, without a texture (blended as the drawings : setRenderDrawBlendMode)
+		inline int renderColorGeometry(SDL_Renderer& renderer, const SDL_Vertex* vertices, int count, const int* indices, int indexCount) const {
+			return Result(callSDL(SDL_RENDER_GEOMETRY)(&renderer, nullptr, vertices, count, indices, indexCount));
+		}
+
 		// Shaders (the "gpu" render driver)
 		inline SDL_GPUDevice* gpuRendererDevice(SDL_Renderer& renderer) const { return callSDL(SDL_GET_GPU_RENDERER_DEVICE)(&renderer); }
 		inline SDL_GPUShaderFormat gpuShaderFormats(SDL_GPUDevice& device) const { return callSDL(SDL_GET_GPU_SHADER_FORMATS)(&device); }
