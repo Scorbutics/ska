@@ -83,13 +83,18 @@ void ska::CameraSystem::focusOn(Rectangle& pos, const EntityId* entityId) {
 	if (!m_strategy->bounded()) {
 		return;
 	}
-	if (m_cameraRect.x < 0) {
+	// (A world narrower than the view : centred, still ; else held at its left edge, then its right one, as the player walks : it shakes)
+	if (static_cast<unsigned int>(m_cameraRect.w) >= m_worldW) {
+		m_cameraRect.x = (static_cast<int>(m_worldW) - m_cameraRect.w) / 2;
+	} else if (m_cameraRect.x < 0) {
 		m_cameraRect.x = 0;
 	} else if (static_cast<unsigned int>(m_cameraRect.x + m_cameraRect.w) > m_worldW) {
 		m_cameraRect.x = m_worldW - m_cameraRect.w;
 	}
 
-	if (m_cameraRect.y < 0) {
+	if (static_cast<unsigned int>(m_cameraRect.h) >= m_worldH) {
+		m_cameraRect.y = (static_cast<int>(m_worldH) - m_cameraRect.h) / 2;
+	} else if (m_cameraRect.y < 0) {
 		m_cameraRect.y = 0;
 	} else if (static_cast<unsigned int>(m_cameraRect.y + m_cameraRect.h) > m_worldH) {
 		m_cameraRect.y = m_worldH - m_cameraRect.h;
