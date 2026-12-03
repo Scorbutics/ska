@@ -31,10 +31,12 @@ namespace ska {
 		Menu,
 		Cancel,
 		// The tools of the developers (ex : the debug panel)
-		Debug
+		Debug,
+		// Another member of the party (ex : in a battle)
+		SwitchMember
 	};
 
-#define INPUT_MAX_ACTION 23
+#define INPUT_MAX_ACTION 24
 
 	typedef std::bitset<INPUT_MAX_ACTION> InputActionContainer;
 }
