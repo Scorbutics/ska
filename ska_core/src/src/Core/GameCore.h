@@ -95,7 +95,23 @@ namespace ska {
 				}
 			}, this, 0, true);
 #else
+			// V-sync : about 60 frames a second whatever the display, as on the web (a frame drawn once 1/60 s has passed since the frame
+			// due last : a display of 144, 180 Hz drew 144, 180 frames for the same game, its logic runs by fixed steps). SKA_FPS : another
+			// aim ; 0 : every refresh
+			const auto* asked = std::getenv("SKA_FPS");
+			const auto aim = asked != nullptr ? std::atof(asked) : 60.;
+			auto due = 0.;
 			for (;;) {
+				if (FrameClock::pacing() == FrameClock::Pacing::Display && aim > 0. && !TimeUtils::frozen()) {
+					const auto period = 1000. / aim;
+					const auto now = static_cast<double>(TimeUtils::getTicks());
+					// (A millisecond early still counts : the display paces the rest)
+					if (now < due - 1.) {
+						TimeUtils::wait(static_cast<unsigned int>(due - 1. - now));
+					}
+					const auto at = static_cast<double>(TimeUtils::getTicks());
+					due = at - due > period ? at + period : due + period;
+				}
 				const auto start = TimeUtils::getTicks();
 				const auto profiled = std::chrono::steady_clock::now();
 				frame();
