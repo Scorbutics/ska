@@ -1,6 +1,9 @@
 #pragma once
 #include <algorithm>
+#include <cstdlib>
+#include <cmath>
 #include <memory>
+#include <vector>
 
 #include "State/StateHolder.h"
 #include "Core/Utils/TimeUtils.h"
@@ -50,6 +53,24 @@ namespace ska {
 			// (the C++ stack is unwound : the game is not on it)
 			emscripten_set_main_loop_arg([](void* core) {
 				auto& self = *static_cast<GameCore*>(core);
+				// About 60 frames a second whatever the display : a refresh of it is drawn once 1/60 s has passed since the frame due
+				// last (its deadlines 1/60 s apart : 60 on average on any display ; a long frame : again from there). A display of 120,
+				// 180 Hz drew 120, 180 frames for the same game (its logic runs by fixed steps) : the CPU, the battery of a phone spent for
+				// nothing. SKA_FPS : another aim (the page : ?SKA_FPS=30) ; 0 : every refresh
+				static const auto aim = [] {
+					const auto* asked = std::getenv("SKA_FPS");
+					return asked != nullptr ? std::atof(asked) : 60.;
+				}();
+				if (aim > 0.) {
+					static auto due = 0.;
+					const auto period = 1000. / aim;
+					const auto now = emscripten_get_now();
+					// (A millisecond early still counts : the refreshes jitter)
+					if (now < due - 1.) {
+						return;
+					}
+					due = now - due > period ? now + period : due + period;
+				}
 				try {
 					const auto profiled = std::chrono::steady_clock::now();
 					self.frame();

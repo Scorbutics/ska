@@ -76,6 +76,8 @@ namespace ska {
 			// Starts the "run" function of a script file. When a script is running, the start is done after its current step.
 			// Returns false when the script could not be started (compilation or execution error : logged).
 			bool start(const std::string& scriptFile, std::vector<std::string> arguments = {}, ScriptContext context = {});
+			// Compiled now, not run (a script started later, at a moment the game cannot wait : a chunk that comes) ; false : it cannot be
+			bool prepare(const std::string& scriptFile) { return compile(scriptFile).has_value(); }
 
 			// Resumes the suspended scripts that are ready to continue
 			void update(unsigned int elapsedTime) override;
