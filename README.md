@@ -85,3 +85,9 @@ Header only, standard C++ (the plain C++ of a game and the modules of its web wo
 parameters (int, bool, double, `const std::string&`, `const NodeValue&` as it comes) ; `Value`, `List`, `ToInt`, `ToString`
 convert the values. `ScriptVM::callOr` calls a script and gives a value of its own when it cannot.
 
+## Screens drawn by hand, PNG
+
+`ska::ui` (ska_draw `Graphic/Ui`) : screens that draw themselves each frame with a theme of colours and panels by name
+(`Canvas`, `Layer`, `ChoiceList`, `theme`, `Palette` ; `setSources` : the palette file and the images of the theme ;
+`setTextSize` : texts bigger on a small screen), and `ScreenModel`, a screen described as data (what a script lays out ;
+standard C++). `Core/Utils/Png.h` (`ska::png`) : PNG read and written, BMP written, zlib, header only.
