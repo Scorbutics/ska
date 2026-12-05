@@ -61,3 +61,21 @@ https://github.com/Scorbutics/SkaPong
 https://github.com/Scorbutics/ska/wiki/Basic-game-example
 
 License noonegivesafuck @2020
+
+## Background jobs and chunk streaming
+
+Header only, standard C++ (the plain C++ of a game and the modules of its web workers use them without linking the engine).
+
+- `ska::jobs::Worker<Job, Result>` (`Core/Jobs/Worker.h`) : a serial worker. Natively a thread running `Work::run` ; on the
+  web a web worker (`Work::web` : its script, its function, the job and its replies as bytes, an optional first message).
+  `Run::OnPost` and `Run::OnStep` do the jobs in the game itself (the fixed step : the same work at the same steps). `post`,
+  `urgent`, `replace` (the jobs waiting), `poll`, `wait`, `finish`.
+- Lockstep (`SKA_JOBS=lockstep`, or `ska::jobs::setLockstep` : the tests only) : what is posted to a worker in the background
+  is done when the post returns, natively (a web worker cannot be waited for) ; logged. `ska::jobs::pending()` : the jobs of
+  all the workers not done yet.
+- `ska::jobs::FileBundle` (`Core/Jobs/FileBundle.h`) : files as one block of bytes, a message of a web worker.
+- `ska::streaming::Grid` (`World/Streaming/ChunkGrid.h`) : a world cut into chunks `<prefix>_<x>_<y>`.
+- `ska::streaming::ChunkGeneration` : the chunks of a world written as the player comes near them (the game gives the writer).
+- `ska::streaming::ChunkStreamer<Data>` : which chunks are loaded around the player, prepared away from the game, staged a part
+  a step, unloaded far away. The game is its `ChunkHost` : it reads, stages and unloads a chunk.
+
