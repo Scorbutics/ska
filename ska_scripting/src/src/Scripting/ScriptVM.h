@@ -133,6 +133,17 @@ namespace ska {
 				}
 			}
 
+			// "call", with a value for when it cannot be done : "failed" is told why
+			template <class Returned, class Failed>
+			Returned callOr(const std::string& scriptFile, const std::string& function, std::vector<NodeValue> arguments, Returned fallback, Failed&& failed) {
+				try {
+					return call<Returned>(scriptFile, function, std::move(arguments));
+				} catch (const std::exception& e) {
+					failed(e.what());
+					return fallback;
+				}
+			}
+
 			/* Hooks : the scripts react to engine events */
 
 			// Makes an event available to the hooks (an unknown event is an error, to find the mistyped names)

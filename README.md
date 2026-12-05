@@ -79,3 +79,9 @@ Header only, standard C++ (the plain C++ of a game and the modules of its web wo
 - `ska::streaming::ChunkStreamer<Data>` : which chunks are loaded around the player, prepared away from the game, staged a part
   a step, unloaded far away. The game is its `ChunkHost` : it reads, stages and unloads a chunk.
 
+## Native functions of the scripts
+
+`Scripting/Values.h` : `Bind(builder, "name", lambda)` binds a function of a script template to a lambda with typed
+parameters (int, bool, double, `const std::string&`, `const NodeValue&` as it comes) ; `Value`, `List`, `ToInt`, `ToString`
+convert the values. `ScriptVM::callOr` calls a script and gives a value of its own when it cannot.
+
