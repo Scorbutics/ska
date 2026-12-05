@@ -6,13 +6,14 @@
 #include "Core/Exceptions/ExceptionTrigger.h"
 #include "Base/Values/Strings/StringUtils.h"
 #include "Core/Exceptions/NumberFormatException.h"
+#include "Base/IO/Assets.h"
 
 ska::LayerEventLoaderText::LayerEventLoaderText(std::string layerFileName) :
 	m_fileName(std::move(layerFileName)) {
 	FileNameData fndata(m_fileName);
 
 	const auto nomFichier = fndata.name.substr(0, fndata.name.find_last_of('E'));
-	std::ifstream flux(m_fileName.c_str());
+	auto flux = ska::Assets::stream(m_fileName);
 	if (flux.fail()) {
 		ExceptionTrigger<CorruptedFileException>("Erreur (classe LayerEventLoaderText) : Impossible d'ouvrir le fichier event demande: " + m_fileName);
 	}
@@ -58,11 +59,8 @@ std::pair<ska::BlockEvent, ska::ScriptSleepComponent> ska::LayerEventLoaderText:
 	}
 
 	auto ssc = ska::ScriptSleepComponent{};
-	std::ifstream currentScript;
 	const auto fullName = lineRemaining;
-
-	currentScript.open(event.script, std::ios_base::in);
-	if (currentScript.fail()) {
+	if (!ska::Assets::exists(event.script)) {
 		ExceptionTrigger<ska::FileException>("Script not found : " + event.script + " at line " + ska::StringUtils::intToStr(lineIndex) + " of the level " + m_fileName);
 	}
 

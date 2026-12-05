@@ -6,6 +6,7 @@
 #include "Core/Exceptions/ExceptionTrigger.h"
 #include "Base/Values/Strings/StringUtils.h"
 #include "Base/IO/Files/FileUtils.h"
+#include "Base/IO/Assets.h"
 
 ska::TilesetEventLoaderText::TilesetEventLoaderText(std::string tilesetName) :
 	m_tilesetName(std::move(tilesetName)) {
@@ -14,7 +15,7 @@ ska::TilesetEventLoaderText::TilesetEventLoaderText(std::string tilesetName) :
 std::vector<ska::ScriptSleepComponent> ska::TilesetEventLoaderText::load() const {
 	const auto tilesetFolderFn = ska::FileNameData{ m_tilesetName };
 	const auto tilesetFolder = tilesetFolderFn.path + "/" + tilesetFolderFn.name;
-	std::ifstream scriptList((tilesetFolder + "/scripts.txt").c_str(), std::ifstream::in);
+	auto scriptList = ska::Assets::stream((tilesetFolder + "/scripts.txt"));
 	std::string ss;
 
 	if (scriptList.fail()) {
@@ -44,7 +45,7 @@ void ska::TilesetEventLoaderText::addScriptIfExists(std::vector<ska::ScriptSleep
 std::optional<ska::ScriptSleepComponent> ska::TilesetEventLoaderText::fillScript(const std::string& chipsetFolder, const std::string& id, const ScriptTriggerType& type) {
 	// "<tile id>_<trigger type>.miniska" (skalang script)
 	const auto fullName = chipsetFolder + "/Scripts/" + id + "_" + static_cast<char>(static_cast<char>(type) + '0') + ".miniska";
-	if (std::ifstream { fullName, std::ios_base::in }.fail()) {
+	if (!ska::Assets::exists(fullName)) {
 		return std::optional<ScriptSleepComponent>();
 	}
 

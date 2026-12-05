@@ -8,6 +8,7 @@
 #include "Service/ASTFactory.h"
 #include "Service/ScriptNameBuilder.h"
 #include "Service/StatementParser.h"
+#include "Base/IO/Assets.h"
 
 ska::ScriptBindingAST::ScriptBindingAST(
 	ModuleConfiguration& config,
@@ -33,7 +34,7 @@ void ska::ScriptBindingAST::queryAST() {
 	auto found = m_cacheAst.atOrNull(m_templateName);
 	if(found == nullptr) {
 		SLOG(LogLevel::Info) << "Building template script " << m_templateName;
-		auto file = std::ifstream { m_templateName };
+		auto file = ska::Assets::stream(m_templateName);
 		m_templateScript = m_parser.subParse(m_cacheAst, m_templateName, file);
 		SLOG(LogLevel::Info) << "Template script built";
 	} else {

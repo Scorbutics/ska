@@ -6,6 +6,7 @@
 #include "BytecodeExecutionContext.h"
 
 #include "Service/StatementParser.h"
+#include "Base/IO/Assets.h"
 
 SKA_LOGC_CONFIG(ska::LogLevel::Disabled, ska::bytecode::ExecutionContext);
 #define LOG_DEBUG SLOG_STATIC(ska::LogLevel::Debug, ska::bytecode::ExecutionContext)
@@ -92,7 +93,7 @@ void ska::bytecode::ExecutionContext::generate(StatementParser& parser, Generato
 		if (name == nullptr) {
 			throw std::runtime_error("bad script id (key not found) : " + std::to_string(currentScriptId()));
 		}
-		auto file = std::ifstream { ScriptNameSource(*name) };
+		auto file = ska::Assets::stream(ScriptNameSource(*name));
 		auto scriptAst = parser.subParse(m_in.astCache, *name, file);
 		generator.generate(m_in, ScriptGenerationHelper{ m_in, *scriptAst });
 	} else {

@@ -72,7 +72,7 @@ ska::ASTNode& ska::ScriptAST::fromBridge(ASTNodePtr astRoot) {
 	return *m_handle->m_ast;
 }
 
-ska::ScriptASTPtr ska::ScriptAST::subParse(StatementParser& parser, const std::string& name, std::ifstream& file) {
+ska::ScriptASTPtr ska::ScriptAST::subParse(StatementParser& parser, const std::string& name, std::istream& file) {
 	return parser.subParse(m_handle->m_cache, name, file);
 }
 

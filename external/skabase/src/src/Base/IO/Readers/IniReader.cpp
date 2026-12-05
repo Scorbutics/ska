@@ -5,6 +5,7 @@
 #include <algorithm>
 #include "IniReader.h"
 #include "Base/__internalConfig/LoggerConfig.h"
+#include "Base/IO/Assets.h"
 
 void IniListSet(std::list<std::string>& lines, const std::string& path, const std::string& content);
 std::list<std::string>::iterator IniListSearchPath(std::list<std::string>& lines, const std::string& path);
@@ -25,7 +26,7 @@ IniReader() {
 bool ska::IniReader::load(const std::string& inifilename) {
     m_content.clear();
 	
-	std::ifstream iniFile(inifilename.c_str());
+	auto iniFile = ska::Assets::stream(inifilename);
 	std::string line;
 	std::string currentBlock;
 	std::string currentVar;

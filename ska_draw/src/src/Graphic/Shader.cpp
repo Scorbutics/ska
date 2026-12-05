@@ -5,6 +5,7 @@
 #include <iterator>
 #include "Core/SDLLibrary.h"
 #include <sstream>
+#include "Base/IO/Assets.h"
 #ifdef __EMSCRIPTEN__
 #include <GLES2/gl2.h>
 #endif
@@ -66,7 +67,7 @@ bool ska::Shader::load(SDL_Renderer& renderer) const {
 		return false;
 	}
 
-	auto file = std::ifstream{ m_path + extension, std::ios::binary };
+	auto file = ska::Assets::stream(m_path + extension);
 	if (!file) {
 		SLOG(LogLevel::Error) << "The shader \"" << m_path << extension << "\" cannot be read";
 		return false;
@@ -161,7 +162,7 @@ void main() {
 }
 
 bool ska::Shader::loadWeb() const {
-	auto file = std::ifstream{ m_path + ".frag.es" };
+	auto file = ska::Assets::stream(m_path + ".frag.es");
 	if (!file) {
 		SLOG(LogLevel::Error) << "The shader \"" << m_path << ".frag.es\" cannot be read";
 		return false;

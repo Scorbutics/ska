@@ -5,6 +5,7 @@
 #include "Graphic/SDLSurface.h"
 #include "Core/Draw/DrawableContainer.h"
 #include "Core/Draw/Renderer.h"
+#include "Base/IO/Assets.h"
 
 ska::LightMap::LightMap() = default;
 ska::LightMap::~LightMap() = default;
@@ -15,7 +16,7 @@ void ska::LightMap::load(const std::string& file, unsigned int blockSize, unsign
 	}
 	m_file = file;
 	m_texture = nullptr;
-	if (file.empty() || !std::ifstream{ file }) {
+	if (file.empty() || !ska::Assets::exists(file)) {
 		return;
 	}
 	// The colour key of the textures (a purple) is never a light : no pixel of a light map disappears

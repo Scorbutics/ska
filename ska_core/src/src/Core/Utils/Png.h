@@ -9,9 +9,10 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include "Base/IO/Assets.h"
 
-// PNG read (8 bits RGB or RGBA, not interlaced) and written, BMP written (24 bits), zlib streams. Header only, standard C++ :
-// tools, workers and web workers use it without the engine linked. What is written is the same everywhere, byte for byte.
+// PNG read (8 bits RGB or RGBA, not interlaced) and written, BMP written (24 bits), zlib streams. Header only, standard C++ and
+// the files read through ska::Assets (skabase) : tools, workers and web workers use it without the rest of the engine. What is written is the same everywhere, byte for byte.
 namespace ska {
 	namespace png {
 		struct RgbImage {
@@ -356,15 +357,12 @@ namespace ska {
 	}
 
 	inline RgbImage ReadPng(const std::string& path) {
-		auto in = std::ifstream{ path, std::ios::binary | std::ios::ate };
-		if (!in) {
+		// (At once : byte by byte, a chipset took tens of milliseconds on the web)
+		const auto file = ska::Assets::read(path);
+		if (!file) {
 			throw std::runtime_error{ "png : cannot read " + path };
 		}
-		// (At once : byte by byte, a chipset took tens of milliseconds on the web)
-		auto bytes = std::vector<std::uint8_t>(static_cast<std::size_t>(std::max<std::streamoff>(0, in.tellg())));
-		in.seekg(0);
-		in.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-		return DecodePng(bytes);
+		return DecodePng(std::vector<std::uint8_t>(file->begin(), file->end()));
 	}
 
 	inline std::vector<std::uint8_t> EncodeBmp(const RgbImage& image) {

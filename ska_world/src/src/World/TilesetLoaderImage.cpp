@@ -8,6 +8,7 @@
 #include "Graphic/Animation.h"
 #include "Core/SDLLibrary.h"
 #include <fstream>
+#include "Base/IO/Assets.h"
 
 namespace {
 	// The colors of the collision image of a tileset : white and light gray can be walked on, light and dark gray are animated
@@ -55,7 +56,7 @@ ska::SDLSurface LoadTilesetImageProperties(const std::string& tilesetName) {
 // Optional : none (an empty surface) without the file
 ska::SDLSurface LoadTilesetImageMask(const std::string& tilesetName) {
 	ska::SDLSurface result;
-	if (std::ifstream{ tilesetName + ".png.mask" }.good()) {
+	if (ska::Assets::exists(tilesetName + ".png.mask")) {
 		result.load32(tilesetName + ".png.mask");
 	}
 	return result;

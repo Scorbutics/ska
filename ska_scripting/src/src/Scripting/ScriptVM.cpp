@@ -12,6 +12,7 @@
 #include <regex>
 #include <filesystem>
 #include <unistd.h>
+#include "Base/IO/Assets.h"
 
 namespace ska {
 	namespace scripting {
@@ -73,7 +74,7 @@ std::optional<std::size_t> ska::scripting::ScriptVM::compile(const std::string& 
 
 	// A new version of a script file run by the console : its name, its file
 	const auto source = m_sources.find(name);
-	auto file = std::ifstream{ source != m_sources.end() ? source->second : ScriptNameSource(name) };
+	auto file = ska::Assets::stream(source != m_sources.end() ? source->second : ScriptNameSource(name));
 	if (file.fail()) {
 		m_lastCompileError = "script file not found : \"" + scriptFile + "\"";
 		LOG_ERROR << "Script file not found : \"" << scriptFile << "\"";
@@ -284,7 +285,7 @@ namespace {
 	// The scripts a script file imports
 	std::vector<std::string> Imports(const std::string& path) {
 		static const auto line = std::regex{ "import\\s+\"([^\"]+)\"" };
-		auto file = std::ifstream{ path };
+		auto file = ska::Assets::stream(path);
 		const auto text = std::string{ std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{} };
 		auto result = std::vector<std::string>{};
 		for (auto it = std::sregex_iterator{ text.begin(), text.end(), line }; it != std::sregex_iterator{}; ++it) {
@@ -332,7 +333,7 @@ ska::scripting::ScriptVM::Reload ska::scripting::ScriptVM::reload() {
 		const auto path = std::move(todo.back());
 		todo.pop_back();
 		// (The templates, the code sent by the console)
-		if (path.compare(0, standard.size(), standard) == 0 || path.find("/eval_") != std::string::npos || !std::ifstream{ path }.good() || !paths.insert(path).second) {
+		if (path.compare(0, standard.size(), standard) == 0 || path.find("/eval_") != std::string::npos || !ska::Assets::exists(path) || !paths.insert(path).second) {
 			continue;
 		}
 		for (auto& imported : Imports(path)) {

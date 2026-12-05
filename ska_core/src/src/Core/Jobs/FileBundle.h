@@ -7,8 +7,9 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "Base/IO/Assets.h"
 
-// Files as one block of bytes (header only, standard C++) : the messages of a web worker (Core/Jobs/Worker.h) that is given
+// Files as one block of bytes (header only, standard C++ ; read through ska::Assets, skabase) : the messages of a web worker (Core/Jobs/Worker.h) that is given
 // files or writes some.
 namespace ska {
 	namespace jobs {
@@ -79,9 +80,8 @@ inline FileBundle ReadBundle(const std::string& folder) {
 		if (!entry.is_regular_file()) {
 			continue;
 		}
-		auto in = std::ifstream{ entry.path(), std::ios::binary };
-		files.emplace_back(std::filesystem::relative(entry.path(), folder).generic_string(),
-			std::vector<std::uint8_t>(std::istreambuf_iterator<char>{ in }, std::istreambuf_iterator<char>{}));
+		const auto file = ska::Assets::read(entry.path().string()).value_or(std::string{});
+		files.emplace_back(std::filesystem::relative(entry.path(), folder).generic_string(), std::vector<std::uint8_t>(file.begin(), file.end()));
 	}
 	return files;
 }

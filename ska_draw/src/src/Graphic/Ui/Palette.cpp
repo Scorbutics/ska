@@ -3,6 +3,7 @@
 #include <fstream>
 #include <stdexcept>
 #include "Palette.h"
+#include "Base/IO/Assets.h"
 
 namespace {
 	std::string Trim(const std::string& text) {
@@ -98,7 +99,7 @@ const std::string& ska::ui::imagesDirectory() {
 
 const ska::ui::Palette& ska::ui::palette() {
 	static const auto palette = []() {
-		auto file = std::ifstream{ PaletteFile() };
+		auto file = ska::Assets::stream(PaletteFile());
 		if (!file) {
 			throw std::runtime_error("the theme of the interface is missing (" + PaletteFile() + ")");
 		}

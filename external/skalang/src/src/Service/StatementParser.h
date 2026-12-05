@@ -1,4 +1,5 @@
 #pragma once
+#include <istream>
 #include <vector>
 
 #include "Container/sorted_observable.h"
@@ -57,7 +58,7 @@ namespace ska {
 		using ScriptHandleASTPtr = std::unique_ptr<ScriptHandleAST>;
 	public:
 		StatementParser(const ReservedKeywordsPool& reservedKeywordsPool);
-		ScriptASTPtr subParse(ScriptCacheAST& scriptCache, const std::string& name, std::ifstream& file);
+		ScriptASTPtr subParse(ScriptCacheAST& scriptCache, const std::string& name, std::istream& file);
 		// The key of an entry of a map literal ("k": v) : an expression ending at ":"
 		ASTNodePtr exprMapKey(ScriptAST& input);
 

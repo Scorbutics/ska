@@ -152,7 +152,7 @@ ska::StatementParser::ASTNodePtr ska::StatementParser::optexpr(ScriptAST& input,
 	return node != nullptr ? std::move(node) : ASTFactory::MakeEmptyNode();
 }
 
-ska::ScriptASTPtr ska::StatementParser::subParse(ScriptCacheAST& scriptCache, const std::string& name, std::ifstream& file) {
+ska::ScriptASTPtr ska::StatementParser::subParse(ScriptCacheAST& scriptCache, const std::string& name, std::istream& file) {
 	auto content = std::string (
 		(std::istreambuf_iterator<char>(file)),
 		(std::istreambuf_iterator<char>())

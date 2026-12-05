@@ -91,3 +91,14 @@ convert the values. `ScriptVM::callOr` calls a script and gives a value of its o
 (`Canvas`, `Layer`, `ChoiceList`, `theme`, `Palette` ; `setSources` : the palette file and the images of the theme ;
 `setTextSize` : texts bigger on a small screen), and `ScreenModel`, a screen described as data (what a script lays out ;
 standard C++). `Core/Utils/Png.h` (`ska::png`) : PNG read and written, BMP written, zlib, header only.
+
+## Files read : `ska::Assets`
+
+Every file the engine and a game read (their data, the scripts, the saves, the worlds) goes through `ska::Assets` (skabase
+`Base/IO/Assets.h` : `read` a whole file, `exists`, `list` a folder sorted, `stream` in place of a `std::ifstream`), never
+a `std::ifstream` ; what is written stays `std::ofstream` / `std::filesystem`. By default a folder (the paths as given) ;
+`Assets::use` puts another reader : `Core/SDLAssets.h` reads through SDL (`SDL_LoadFile`, `SDL_GetPathInfo`,
+`SDL_EnumerateDirectory` : on Android a relative path is found in the storage of the app, else in its package), chosen by
+`UseSDLAssets()` at the start of a game on Android, or with `SKA_ASSETS=sdl` to try it on a desktop. The images, sounds and
+fonts are opened by SDL from their paths (`SDL_IOFromFile` : the package too). Frames : each one a whole number of refreshes of
+the display (`FrameClock::refreshesPerFrame`), its values drawn between their last two logic steps (`Interpolated`).

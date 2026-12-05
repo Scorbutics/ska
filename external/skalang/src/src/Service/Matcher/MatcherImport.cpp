@@ -12,6 +12,7 @@
 #include "Event/ScriptLinkTokenEvent.h"
 
 #include "Service/ScriptNameBuilder.h"
+#include "Base/IO/Assets.h"
 
 SKA_LOGC_CONFIG(ska::LogLevel::Disabled, ska::MatcherImport)
 
@@ -45,7 +46,7 @@ ska::ASTNodePtr ska::MatcherImport::createNewImport(
 
 	SLOG_STATIC(ska::LogLevel::Info, ska::MatcherImport) << "Create import node script "<< importedScriptPath;
 
-	auto scriptFile = std::ifstream{ ScriptNameSource(importedScriptPath) };
+	auto scriptFile = ska::Assets::stream(ScriptNameSource(importedScriptPath));
 	if (scriptFile.fail()) {
 		throw std::runtime_error("unable to open script with full-path \"" + importedScriptPath + "\"");
 	}

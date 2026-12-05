@@ -7,10 +7,11 @@
 #include "Generator/Value/BytecodeScriptGeneration.h"
 #include "Generator/Value/BytecodeInstruction.h"
 #include "Generator/Value/BytecodeScriptCache.h"
+#include "Base/IO/Assets.h"
 
 ska::bytecode::InstructionsDebugInfo::InstructionsDebugInfo(ScriptGeneration& generation, std::size_t columnWidth) :
 	m_columnWidth(columnWidth) {
-	auto scriptFile = std::ifstream {generation.name()};
+	auto scriptFile = ska::Assets::stream(generation.name());
 	if (!scriptFile.fail()) {
 		m_scriptFileContent = std::string {
 			(std::istreambuf_iterator<char>(scriptFile)),

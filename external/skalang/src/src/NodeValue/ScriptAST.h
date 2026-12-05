@@ -1,4 +1,5 @@
 #pragma once
+#include <istream>
 #include <memory>
 #include <unordered_set>
 #include <unordered_map>
@@ -34,7 +35,7 @@ namespace ska {
 
 		void parse(StatementParser& parser, bool listen = true);
 
-		ScriptASTPtr subParse(StatementParser& parser, const std::string& name, std::ifstream& file);
+		ScriptASTPtr subParse(StatementParser& parser, const std::string& name, std::istream& file);
 		ScriptASTPtr useImport(const std::string& name);
 
 		const ScopedSymbolTable& link(const std::string& name) const;

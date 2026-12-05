@@ -8,6 +8,7 @@
 #include <fstream>
 #include "GroundPictures.h"
 #include "LayerDepthRenderable.h"
+#include "Base/IO/Assets.h"
 
 ska::TileWorldLoaderAggregate::TileWorldLoaderAggregate(
                                                 std::string levelPath,
@@ -48,7 +49,7 @@ std::vector<ska::LayerRenderablePtr> ska::TileWorldLoaderAggregate::loadGraphics
 		renderables.push_back(std::make_unique<LayerDepthRenderable>(loader.loadAnimations(tileset), bases, tileset.getTexture(), blockSize,
 			FlatLayersPriority + static_cast<int>(index) * FlatLayersStep, m_sortedLayersPriority + static_cast<int>(index), origin, tileset.getBlend()));
 	}
-	if (auto file = std::ifstream{ groundPicturesFile(m_levelPath) }) {
+	if (auto file = ska::Assets::stream(groundPicturesFile(m_levelPath))) {
 		renderables.push_back(std::make_unique<GroundPictures>(ReadGroundPictures(file), blockSize, GroundPicturesPriority, origin));
 	}
 	return renderables;
