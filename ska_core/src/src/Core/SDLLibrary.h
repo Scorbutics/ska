@@ -79,7 +79,9 @@ namespace ska {
 		SDL_SET_GPU_RENDER_STATE,
 		SDL_SET_GPU_RENDER_STATE_FRAGMENT_UNIFORMS,
 		SDL_DESTROY_GPU_RENDER_STATE,
-		SDL_GET_SCANCODE_FROM_NAME
+		SDL_GET_SCANCODE_FROM_NAME,
+		SDL_GET_DISPLAY_FOR_WINDOW,
+		SDL_GET_CURRENT_DISPLAY_MODE
 	};
 
 #define SKA_SDL_LIB_CALLS_DEFINE(ENUM, FUNCTION) \
@@ -151,6 +153,8 @@ namespace ska {
 	SKA_SDL_LIB_CALLS_DEFINE(SDL_SET_GPU_RENDER_STATE_FRAGMENT_UNIFORMS, bool(SDL_GPURenderState*, Uint32, const void*, Uint32));
 	SKA_SDL_LIB_CALLS_DEFINE(SDL_DESTROY_GPU_RENDER_STATE, void(SDL_GPURenderState*));
 	SKA_SDL_LIB_CALLS_DEFINE(SDL_GET_SCANCODE_FROM_NAME, SDL_Scancode(const char*));
+	SKA_SDL_LIB_CALLS_DEFINE(SDL_GET_DISPLAY_FOR_WINDOW, SDL_DisplayID(SDL_Window*));
+	SKA_SDL_LIB_CALLS_DEFINE(SDL_GET_CURRENT_DISPLAY_MODE, const SDL_DisplayMode*(SDL_DisplayID));
 
 	#define SKA_SDL_DYN_LIB_NAME_ENTRY(ENUM) SDLIdNamedFunction<static_cast<int>(SDLCalls::ENUM)>
 
@@ -220,7 +224,9 @@ namespace ska {
 		SKA_SDL_DYN_LIB_NAME_ENTRY(SDL_SET_GPU_RENDER_STATE),
 		SKA_SDL_DYN_LIB_NAME_ENTRY(SDL_SET_GPU_RENDER_STATE_FRAGMENT_UNIFORMS),
 		SKA_SDL_DYN_LIB_NAME_ENTRY(SDL_DESTROY_GPU_RENDER_STATE),
-		SKA_SDL_DYN_LIB_NAME_ENTRY(SDL_GET_SCANCODE_FROM_NAME)
+		SKA_SDL_DYN_LIB_NAME_ENTRY(SDL_GET_SCANCODE_FROM_NAME),
+		SKA_SDL_DYN_LIB_NAME_ENTRY(SDL_GET_DISPLAY_FOR_WINDOW),
+		SKA_SDL_DYN_LIB_NAME_ENTRY(SDL_GET_CURRENT_DISPLAY_MODE)
 	>;
 
 	// The SDL3 calls of the engine. The functions keep the conventions of the engine (written for SDL2) : those returning
@@ -240,6 +246,11 @@ namespace ska {
 		inline void delay(Uint32 milliseconds) const { callSDL(SDL_DELAY)(milliseconds); }
 		// SDL_SCANCODE_UNKNOWN (0) for an unknown name
 		inline int getScancodeFromName(const std::string& name) const { return static_cast<int>(callSDL(SDL_GET_SCANCODE_FROM_NAME)(name.c_str())); }
+		// The refresh rate of the display the window is on (Hz), 0 when unknown
+		inline float refreshRate(SDL_Window& window) const {
+			const auto* mode = callSDL(SDL_GET_CURRENT_DISPLAY_MODE)(callSDL(SDL_GET_DISPLAY_FOR_WINDOW)(&window));
+			return mode == nullptr ? 0.F : mode->refresh_rate;
+		}
 		inline void setMainReady() const { callSDL(SDL_SET_MAIN_READY)(); }
 		// 1 when an event was read
 		inline int pollEvent(SDL_Event& event) const { return callSDL(SDL_POLL_EVENT)(&event) ? 1 : 0; }

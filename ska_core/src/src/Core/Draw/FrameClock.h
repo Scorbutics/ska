@@ -27,11 +27,25 @@ namespace ska {
 		static constexpr unsigned int FallbackFrameTime = 16;
 		static void setPacing(Pacing pacing) { m_pacing = pacing; }
 		static Pacing pacing() { return m_pacing; }
+		// The refresh rate of the display (Hz, set by the renderer ; 0 : unknown)
+		static void setRefresh(float hz) { m_refresh = hz; }
+		static float refresh() { return m_refresh; }
+		// How many refreshes of a display of "refresh" Hz each frame stays on it, for about "aim" frames a second : a whole number
+		// (an uneven one, 2 then 3 refreshes, is a frame that lingers : a hitch), at least 90 % of the aim (a 90 Hz display draws
+		// 90 frames rather than 45, a 124 Hz one 62, a 144 Hz one 72, a 165 Hz one 55)
+		static int refreshesPerFrame(float refresh, double aim) {
+			if (refresh <= 0.F || aim <= 0.) {
+				return 1;
+			}
+			const auto n = static_cast<int>(std::floor(refresh / (aim * 0.9)));
+			return n < 1 ? 1 : n;
+		}
 		// A frame was drawn at "now" (ms) : the frames per second are logged every 5 s (Core.log.txt, "Frames : ...")
 		static void drawn(unsigned int now);
 
 	private:
 		static inline Pacing m_pacing = Pacing::Wait;
+		static inline float m_refresh = 0.F;
 		static unsigned long m_tick;
 		static float m_alpha;
 	};
@@ -54,8 +68,14 @@ namespace ska {
 				m_tick = tick;
 				m_initialized = true;
 			} else if (tick != m_tick) {
-				// Drawn again after a logic update : the last drawn logic state becomes the previous one
-				m_previous = m_current;
+				// Drawn again after logic updates : the state before the last one is the previous one. Several of them since the
+				// last drawing (a display a bit slower than the logic, a long frame) : the last drawn state is several steps
+				// back, the state one step before is taken on the way to the current one (else that frame barely moves, the next
+				// one jumps : a hitch, about once a second at 59.96 Hz)
+				const auto steps = static_cast<float>(tick - m_tick);
+				m_previous.x = current.x - (current.x - m_current.x) / steps;
+				m_previous.y = current.y - (current.y - m_current.y) / steps;
+				m_previous.z = current.z - (current.z - m_current.z) / steps;
 				m_current = current;
 				m_tick = tick;
 			} else {

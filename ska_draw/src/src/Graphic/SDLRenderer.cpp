@@ -67,7 +67,9 @@ void ska::SDLRenderer::load(SDL_Window* window) {
 		SLOG(LogLevel::Info) << "Frames : " << FrameClock::FallbackFrameTime << " ms a frame at least (SKA_VSYNC=wait)";
 	} else if (sdl.setRenderVSync(*m_renderer, 1) == 0) {
 		FrameClock::setPacing(FrameClock::Pacing::Display);
-		SLOG(LogLevel::Info) << "Frames : V-sync";
+		// (Its rate : each frame stays a whole number of refreshes, GameCore::run)
+		FrameClock::setRefresh(sdl.refreshRate(*window));
+		SLOG(LogLevel::Info) << "Frames : V-sync, the display at " << FrameClock::refresh() << " Hz";
 	} else {
 		FrameClock::setPacing(FrameClock::Pacing::Wait);
 		SLOG(LogLevel::Info) << "Frames : no V-sync (" << sdl.getError() << "), " << FrameClock::FallbackFrameTime << " ms a frame at least";

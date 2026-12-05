@@ -2,7 +2,9 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cmath>
+#include <chrono>
 #include <memory>
+#include <thread>
 #include <vector>
 
 #include "State/StateHolder.h"
@@ -95,14 +97,34 @@ namespace ska {
 				}
 			}, this, 0, true);
 #else
-			// V-sync : about 60 frames a second whatever the display, as on the web (a frame drawn once 1/60 s has passed since the frame
-			// due last : a display of 144, 180 Hz drew 144, 180 frames for the same game, its logic runs by fixed steps). SKA_FPS : another
-			// aim ; 0 : every refresh
+			// V-sync : about 60 frames a second whatever the display, as on the web (a display of 144, 180 Hz drew 144, 180 frames for the
+			// same game, its logic runs by fixed steps) : each frame a whole number of refreshes when the rate of the display is known (72
+			// at 144 Hz), else a frame drawn once 1/60 s has passed since the frame due last. SKA_FPS : another aim ; 0 : every refresh
 			const auto* asked = std::getenv("SKA_FPS");
 			const auto aim = asked != nullptr ? std::atof(asked) : 60.;
 			auto due = 0.;
+			// The rate of the display known : each frame stays a whole number of its refreshes (FrameClock::refreshesPerFrame : 2 on a
+			// display of 124 Hz, 62 frames). A frame is begun just after the refresh before the one it is shown at (a whole refresh to
+			// be drawn in), counted from the frame shown last (when its present returned) : it never drifts from the refreshes, whatever
+			// the rate (a timetable of 1/60 s does on a display that is not a multiple of it : 2 refreshes then 3, a frame that lingers)
+			auto shown = std::chrono::steady_clock::time_point{};
 			for (;;) {
-				if (FrameClock::pacing() == FrameClock::Pacing::Display && aim > 0. && !TimeUtils::frozen()) {
+				const auto refresh = FrameClock::refresh();
+				if (FrameClock::pacing() == FrameClock::Pacing::Display && aim > 0. && !TimeUtils::frozen() && refresh > 0.F) {
+					const auto n = FrameClock::refreshesPerFrame(refresh, aim);
+					if (n > 1 && shown != std::chrono::steady_clock::time_point{}) {
+						// (Half a millisecond after that refresh : begun before it, a quick frame would be shown at it, a refresh early.
+						// The sleep in whole milliseconds, the rest of the way without sleeping)
+						const auto begin = shown + std::chrono::microseconds{ static_cast<long long>((n - 1) * 1000000. / refresh) + 500 };
+						const auto now = std::chrono::steady_clock::now();
+						if (now < begin) {
+							TimeUtils::wait(static_cast<unsigned int>(std::chrono::duration_cast<std::chrono::milliseconds>(begin - now).count()));
+						}
+						while (std::chrono::steady_clock::now() < begin) {
+							std::this_thread::yield();
+						}
+					}
+				} else if (FrameClock::pacing() == FrameClock::Pacing::Display && aim > 0. && !TimeUtils::frozen()) {
 					const auto period = 1000. / aim;
 					const auto now = static_cast<double>(TimeUtils::getTicks());
 					// (A millisecond early still counts : the display paces the rest)
@@ -117,6 +139,7 @@ namespace ska {
 				frame();
 				Profiler::frame(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - profiled).count());
 				FrameClock::drawn(TimeUtils::getTicks());
+				shown = std::chrono::steady_clock::now();
 				// Without V-sync, the frames are not drawn faster than the display shows them (a core, the GPU, the battery)
 				if (FrameClock::pacing() == FrameClock::Pacing::Wait && !TimeUtils::frozen()) {
 					const auto spent = TimeUtils::getTicks() - start;
