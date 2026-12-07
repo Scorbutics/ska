@@ -2,11 +2,16 @@
 
 namespace ska {
 	class Music;
+	// PLAY_MUSIC : the music now (faded into the one played) ; PUSH_MUSIC : a music over the one played (a battle), POP_MUSIC
+	// (no music given) : back to the one under it, where it was ; PLAY_JINGLE : a short music once, the music lowered meanwhile
 	enum class SoundEventType {
 		PLAY_MUSIC,
 		PLAY_SOUND,
 		STOP_MUSIC,
-		STOP_SOUND
+		STOP_SOUND,
+		PUSH_MUSIC,
+		POP_MUSIC,
+		PLAY_JINGLE
 	};
 
 	/**

@@ -12,6 +12,8 @@ namespace ska {
 		explicit Music(const std::string& musicName);
 		void setVolume(float vol) const;
 		void play(SoundRenderer& sndMgr) const;
+		// Its audio (nullptr : not loaded)
+		MIX_Audio* audio() const;
 		virtual ~Music() = default;
 	};
 }

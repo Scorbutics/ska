@@ -18,7 +18,9 @@ namespace ska {
             }
         }
 
-		void eventUpdate(unsigned int){
+		// The fades of the music, the end of a jingle
+		void eventUpdate(unsigned int ellapsedTime){
+			m_soundManager.refresh(ellapsedTime);
 		}
 
 		virtual ~SoundModule() {

@@ -29,7 +29,11 @@ namespace ska {
 		MIX_SET_TRACK_GAIN,
 		MIX_PLAY_AUDIO,
 		MIX_SET_MASTER_GAIN,
-		MIX_TRACK_PLAYING
+		MIX_TRACK_PLAYING,
+		MIX_GET_TRACK_PLAYBACK_POSITION,
+		MIX_SET_TRACK_PLAYBACK_POSITION,
+		MIX_TRACK_MS_TO_FRAMES,
+		MIX_TRACK_FRAMES_TO_MS
 	};
 
 #define SKA_MIXER_LIB_CALLS_DEFINE(ENUM, FUNCTION) \
@@ -51,6 +55,10 @@ namespace ska {
 	SKA_MIXER_LIB_CALLS_DEFINE(MIX_PLAY_AUDIO, bool(MIX_Mixer*, MIX_Audio*));
 	SKA_MIXER_LIB_CALLS_DEFINE(MIX_SET_MASTER_GAIN, bool(MIX_Mixer*, float));
 	SKA_MIXER_LIB_CALLS_DEFINE(MIX_TRACK_PLAYING, bool(MIX_Track*));
+	SKA_MIXER_LIB_CALLS_DEFINE(MIX_GET_TRACK_PLAYBACK_POSITION, Sint64(MIX_Track*));
+	SKA_MIXER_LIB_CALLS_DEFINE(MIX_SET_TRACK_PLAYBACK_POSITION, bool(MIX_Track*, Sint64));
+	SKA_MIXER_LIB_CALLS_DEFINE(MIX_TRACK_MS_TO_FRAMES, Sint64(MIX_Track*, Sint64));
+	SKA_MIXER_LIB_CALLS_DEFINE(MIX_TRACK_FRAMES_TO_MS, Sint64(MIX_Track*, Sint64));
 
 	#define SKA_MIXER_DYN_LIB_NAME_ENTRY(ENUM) MixerIdNamedFunction<static_cast<int>(MixerCalls::ENUM)>
 
@@ -70,12 +78,17 @@ namespace ska {
 		SKA_MIXER_DYN_LIB_NAME_ENTRY(MIX_SET_TRACK_GAIN),
 		SKA_MIXER_DYN_LIB_NAME_ENTRY(MIX_PLAY_AUDIO),
 		SKA_MIXER_DYN_LIB_NAME_ENTRY(MIX_SET_MASTER_GAIN),
-		SKA_MIXER_DYN_LIB_NAME_ENTRY(MIX_TRACK_PLAYING)
+		SKA_MIXER_DYN_LIB_NAME_ENTRY(MIX_TRACK_PLAYING),
+		SKA_MIXER_DYN_LIB_NAME_ENTRY(MIX_GET_TRACK_PLAYBACK_POSITION),
+		SKA_MIXER_DYN_LIB_NAME_ENTRY(MIX_SET_TRACK_PLAYBACK_POSITION),
+		SKA_MIXER_DYN_LIB_NAME_ENTRY(MIX_TRACK_MS_TO_FRAMES),
+		SKA_MIXER_DYN_LIB_NAME_ENTRY(MIX_TRACK_FRAMES_TO_MS)
 	>;
 
-	// The audio of the engine (SDL3_mixer) : a mixer on the default audio device (its gain : the master volume), a track
-	// playing the music (its gain : the volume of the music), tracks for the sounds played at once (their gain : the
-	// volume of the sounds). The volumes stay, whatever is played next
+	// The audio of the engine (SDL3_mixer) : a mixer on the default audio device (its gain : the master volume), the tracks
+	// of the music (MusicTracks : two to fade one into the other, one for the jingles ; each its own gain, times the volume
+	// of the music), tracks for the sounds played at once (their gain : the volume of the sounds). The volumes stay,
+	// whatever is played next
 	class SDLMixerLibrary : public SDLMixerDynLib {
 	#define callMixer(enumIndex) call<SKA_MIXER_DYN_LIB_NAME_ENTRY(enumIndex)>
 	public:
@@ -88,15 +101,19 @@ namespace ska {
 			if (m_mixer == nullptr) {
 				return -1;
 			}
-			m_music = callMixer(MIX_CREATE_TRACK)(m_mixer);
-			if (m_music == nullptr) {
-				return -1;
+			for (auto& track : m_musics) {
+				track = callMixer(MIX_CREATE_TRACK)(m_mixer);
+				if (track == nullptr) {
+					return -1;
+				}
 			}
 			for (auto& track : m_sounds) {
 				track = callMixer(MIX_CREATE_TRACK)(m_mixer);
 			}
 			callMixer(MIX_SET_MASTER_GAIN)(m_mixer, m_masterGain);
-			callMixer(MIX_SET_TRACK_GAIN)(m_music, m_musicGain);
+			for (auto index = std::size_t{ 0 }; index < m_musics.size(); index++) {
+				callMixer(MIX_SET_TRACK_GAIN)(m_musics[index], m_musicGain * m_trackGains[index]);
+			}
 			return 0;
 		}
 
@@ -107,9 +124,11 @@ namespace ska {
 					track = nullptr;
 				}
 			}
-			if (m_music != nullptr) {
-				callMixer(MIX_DESTROY_TRACK)(m_music);
-				m_music = nullptr;
+			for (auto& track : m_musics) {
+				if (track != nullptr) {
+					callMixer(MIX_DESTROY_TRACK)(track);
+					track = nullptr;
+				}
 			}
 			if (m_mixer != nullptr) {
 				callMixer(MIX_DESTROY_MIXER)(m_mixer);
@@ -137,18 +156,55 @@ namespace ska {
 			}
 		}
 
-		// "loops" : -1 for ever. 0 on success
-		inline int playMusic(MIX_Audio* music, int loops) const {
-			if (m_music == nullptr || music == nullptr || !callMixer(MIX_SET_TRACK_AUDIO)(m_music, music)) {
+		// The tracks of the music : two to fade one into the other, one for the jingles
+		static constexpr auto MusicTracks = std::size_t{ 3 };
+		static constexpr auto JingleTrack = std::size_t{ 2 };
+
+		// A music on a track of the music, from "startMs", "loops" : -1 for ever. 0 on success
+		inline int playMusic(std::size_t track, MIX_Audio* music, int loops, Sint64 startMs = 0) const {
+			auto* played = musicTrack(track);
+			if (played == nullptr || music == nullptr || !callMixer(MIX_SET_TRACK_AUDIO)(played, music)) {
 				return -1;
 			}
-			callMixer(MIX_SET_TRACK_LOOPS)(m_music, loops);
-			return callMixer(MIX_PLAY_TRACK)(m_music, 0) ? 0 : -1;
+			callMixer(MIX_SET_TRACK_LOOPS)(played, loops);
+			if (!callMixer(MIX_PLAY_TRACK)(played, 0)) {
+				return -1;
+			}
+			if (startMs > 0) {
+				callMixer(MIX_SET_TRACK_PLAYBACK_POSITION)(played, callMixer(MIX_TRACK_MS_TO_FRAMES)(played, startMs));
+			}
+			return 0;
 		}
 
-		inline void stopMusic() const {
-			if (m_music != nullptr) {
-				callMixer(MIX_STOP_TRACK)(m_music, 0);
+		inline void stopMusic(std::size_t track) const {
+			if (auto* played = musicTrack(track)) {
+				callMixer(MIX_STOP_TRACK)(played, 0);
+			}
+		}
+
+		inline bool musicPlaying(std::size_t track) const {
+			auto* played = musicTrack(track);
+			return played != nullptr && callMixer(MIX_TRACK_PLAYING)(played);
+		}
+
+		// Where the music of a track is (ms from its start ; 0 : none)
+		inline Sint64 musicPosition(std::size_t track) const {
+			auto* played = musicTrack(track);
+			if (played == nullptr) {
+				return 0;
+			}
+			const auto frames = callMixer(MIX_GET_TRACK_PLAYBACK_POSITION)(played);
+			return frames <= 0 ? 0 : callMixer(MIX_TRACK_FRAMES_TO_MS)(played, frames);
+		}
+
+		// The gain of a track of the music (0 .. 1), times the volume of the music
+		inline void setMusicTrackGain(std::size_t track, float gain) const {
+			if (track >= MusicTracks) {
+				return;
+			}
+			m_trackGains[track] = gain;
+			if (auto* played = musicTrack(track)) {
+				callMixer(MIX_SET_TRACK_GAIN)(played, m_musicGain * gain);
 			}
 		}
 
@@ -162,8 +218,10 @@ namespace ska {
 
 		inline void setMusicVolume(float volume) const {
 			m_musicGain = volume;
-			if (m_music != nullptr) {
-				callMixer(MIX_SET_TRACK_GAIN)(m_music, volume);
+			for (auto index = std::size_t{ 0 }; index < m_musics.size(); index++) {
+				if (m_musics[index] != nullptr) {
+					callMixer(MIX_SET_TRACK_GAIN)(m_musics[index], volume * m_trackGains[index]);
+				}
 			}
 		}
 
@@ -199,8 +257,12 @@ namespace ska {
 
 	private:
 		SDLMixerLibrary() : SDLMixerDynLib("SDL3_mixer") {}
+		inline MIX_Track* musicTrack(std::size_t track) const {
+			return track < m_musics.size() ? m_musics[track] : nullptr;
+		}
 		mutable MIX_Mixer* m_mixer = nullptr;
-		mutable MIX_Track* m_music = nullptr;
+		mutable std::array<MIX_Track*, MusicTracks> m_musics{};
+		mutable std::array<float, MusicTracks> m_trackGains{ 1.F, 1.F, 1.F };
 		mutable std::array<MIX_Track*, 12> m_sounds{};
 		mutable std::size_t m_nextSound = 0;
 		mutable float m_masterGain = 1.F;
