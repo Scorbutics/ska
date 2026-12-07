@@ -79,6 +79,51 @@ TEST_CASE("[ChunkStreamer] the chunk the player stands in is loaded at once, the
 	CHECK(game.streaming.loaded().empty());
 }
 
+namespace {
+	// The same game, its world written as it goes : one chunk a step (synchronous : the fixed step runs). What it asks for or reads
+	// that is not written yet : its files would be missing
+	struct WrittenGame : Game {
+		std::set<Coordinates> files;
+		std::vector<std::string> missing;
+		ska::streaming::ChunkGeneration writer{ Source(), true };
+
+		ska::streaming::ChunkGeneration::Source Source() {
+			auto source = ska::streaming::ChunkGeneration::Source{};
+			source.written = [this](Coordinates c) { return files.count(c) != 0; };
+			source.write = [this](Coordinates c, const std::atomic<bool>*) { files.insert(c); return true; };
+			return source;
+		}
+		ska::streaming::ChunkGeneration* generation() override { return &writer; }
+		void request(std::uint64_t id, Coordinates c) override {
+			if (files.count(c) == 0) {
+				missing.push_back("request " + grid.name(c));
+			}
+			Game::request(id, c);
+		}
+		std::string read(Coordinates c) override {
+			if (files.count(c) == 0) {
+				missing.push_back("read " + grid.name(c));
+			}
+			return Game::read(c);
+		}
+	};
+}
+
+TEST_CASE("[ChunkStreamer] a jump beside chunks not written : they wait for the writer, never read before") {
+	auto game = WrittenGame{};
+	game.streaming.loadAround(55, 55);
+	// Far, at the west edge of a chunk : its neighbour on the west in sight, not written
+	auto steps = 0;
+	while (steps < 40 && game.onMap.count("w_8_5") == 0) {
+		game.streaming.update(91, 55);
+		steps++;
+	}
+	CHECK(game.missing.empty());
+	// The one it stands in at once, the one in sight once written
+	CHECK(game.onMap.count("w_9_5") == 1);
+	CHECK(game.onMap.count("w_8_5") == 1);
+}
+
 TEST_CASE("[ChunkGeneration] synchronous : a chunk wished is written a step, one wanted now at once") {
 	auto files = std::set<Coordinates>{};
 	auto source = ska::streaming::ChunkGeneration::Source{};

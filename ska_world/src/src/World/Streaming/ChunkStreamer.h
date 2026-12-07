@@ -169,22 +169,19 @@ namespace ska {
 						continue;
 					}
 					const auto visible = m_grid.distance(c, x, y) <= m_radii.visible;
-					// (A world written as it goes : once written, but the ones the player would see missing)
-					if (!visible && generation != nullptr && !generation->written(c)) {
+					const auto here = m_grid.at(x, y) == c;
+					// (A world written as it goes : a chunk once written. Not yet : the writer has it, the nearest first ; asked for now, its
+					// files would be read before they are there. The one the player stands in is written at once, unless it is on its way
+					// (awaitable : writing it here would freeze the game for seconds, the game goes on))
+					if (generation != nullptr && !generation->written(c) && (!here || generation->awaitable())) {
 						continue;
 					}
-					if (visible) {
-						// (Not written yet, and on its way : writing it here would freeze the game for seconds. The game goes on)
-						if (generation != nullptr && generation->awaitable() && !generation->written(c)) {
-							continue;
-						}
-						// The chunk the player stands in : now. The others in sight : prepared away from the game as the rest, loaded here
-						// at once they would freeze a slow machine
-						if (m_grid.at(x, y) == c) {
-							loadNow(c);
-							busy = true;
-							continue;
-						}
+					// The chunk the player stands in : now. The others in sight : prepared away from the game as the rest, loaded here at
+					// once they would freeze a slow machine
+					if (here) {
+						loadNow(c);
+						busy = true;
+						continue;
 					}
 					const auto ready = m_ready.find(c);
 					if (ready != m_ready.end()) {
