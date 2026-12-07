@@ -110,6 +110,9 @@ namespace ska {
 			for (auto& track : m_sounds) {
 				track = callMixer(MIX_CREATE_TRACK)(m_mixer);
 			}
+			for (auto& track : m_loops) {
+				track = callMixer(MIX_CREATE_TRACK)(m_mixer);
+			}
 			callMixer(MIX_SET_MASTER_GAIN)(m_mixer, m_masterGain);
 			for (auto index = std::size_t{ 0 }; index < m_musics.size(); index++) {
 				callMixer(MIX_SET_TRACK_GAIN)(m_musics[index], m_musicGain * m_trackGains[index]);
@@ -118,6 +121,12 @@ namespace ska {
 		}
 
 		inline void closeAudio() const {
+			for (auto& track : m_loops) {
+				if (track != nullptr) {
+					callMixer(MIX_DESTROY_TRACK)(track);
+					track = nullptr;
+				}
+			}
 			for (auto& track : m_sounds) {
 				if (track != nullptr) {
 					callMixer(MIX_DESTROY_TRACK)(track);
@@ -227,6 +236,11 @@ namespace ska {
 
 		inline void setSoundVolume(float volume) const {
 			m_soundGain = volume;
+			for (auto index = std::size_t{ 0 }; index < m_loops.size(); index++) {
+				if (m_loops[index] != nullptr) {
+					callMixer(MIX_SET_TRACK_GAIN)(m_loops[index], volume * m_loopGains[index]);
+				}
+			}
 		}
 
 		// A sound played once, over the music and the other sounds (a free track of the sounds, else the next one : the
@@ -253,6 +267,38 @@ namespace ska {
 			return callMixer(MIX_PLAY_TRACK)(track, 0) ? 0 : -1;
 		}
 
+		// The tracks of the loops (the wind, the waves, the rain... : SoundLoop), each its own, played for ever, its gain (0 .. 1)
+		// times the volume of the sounds
+		static constexpr auto LoopTracks = std::size_t{ 8 };
+
+		// A loop on its track, from its start. 0 on success
+		inline int playLoop(std::size_t slot, MIX_Audio* sound, float gain) const {
+			auto* track = loopTrack(slot);
+			if (track == nullptr || sound == nullptr || !callMixer(MIX_SET_TRACK_AUDIO)(track, sound)) {
+				return -1;
+			}
+			m_loopGains[slot] = gain;
+			callMixer(MIX_SET_TRACK_GAIN)(track, m_soundGain * gain);
+			callMixer(MIX_SET_TRACK_LOOPS)(track, -1);
+			return callMixer(MIX_PLAY_TRACK)(track, 0) ? 0 : -1;
+		}
+
+		inline void setLoopGain(std::size_t slot, float gain) const {
+			if (slot >= LoopTracks) {
+				return;
+			}
+			m_loopGains[slot] = gain;
+			if (auto* track = loopTrack(slot)) {
+				callMixer(MIX_SET_TRACK_GAIN)(track, m_soundGain * gain);
+			}
+		}
+
+		inline void stopLoop(std::size_t slot) const {
+			if (auto* track = loopTrack(slot)) {
+				callMixer(MIX_STOP_TRACK)(track, 0);
+			}
+		}
+
 		static const SDLMixerLibrary& get();
 
 	private:
@@ -260,6 +306,11 @@ namespace ska {
 		inline MIX_Track* musicTrack(std::size_t track) const {
 			return track < m_musics.size() ? m_musics[track] : nullptr;
 		}
+		inline MIX_Track* loopTrack(std::size_t slot) const {
+			return slot < m_loops.size() ? m_loops[slot] : nullptr;
+		}
+		mutable std::array<MIX_Track*, LoopTracks> m_loops{};
+		mutable std::array<float, LoopTracks> m_loopGains{};
 		mutable MIX_Mixer* m_mixer = nullptr;
 		mutable std::array<MIX_Track*, MusicTracks> m_musics{};
 		mutable std::array<float, MusicTracks> m_trackGains{ 1.F, 1.F, 1.F };
