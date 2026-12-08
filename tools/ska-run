@@ -17,6 +17,7 @@ human's screen; the development console (tools/ska-console) is ready when "up" r
       --display          on the current display (to watch it), not a virtual one
       --audio            with sound
       --timeout S        readiness timeout in seconds (default 60)
+      --fail-on REGEX    a line of the game's output saying it will never be ready : the game stopped at once, an error
   ska-run down <id>      stops it through the console ("quit"), else SIGTERM; prints its exit code
   ska-run ps             the runs, alive or not
   ska-run logs <id> [--grep REGEX] [--tail N] [--file NAME] [--strip]   the logs of the run (*.log.txt, stdout.log);
@@ -221,6 +222,16 @@ def cmd_up(args):
             print(json.dumps({"run": args.id, "ok": False, "error": f"the game exited ({exit_code(folder)}) before it was ready",
                               "stdout_tail": tail}))
             return 1
+        if args.fail_on:
+            log = (folder / "stdout.log").read_text(errors="replace")
+            found = re.search(f".*(?:{args.fail_on}).*", log)
+            if found:
+                signal_group(proc.pid, signal.SIGTERM)
+                proc.wait(timeout=10)
+                stop_xvfb(record)
+                print(json.dumps({"run": args.id, "ok": False, "error": "it will never be ready : " + re.sub(r"\x1b\[[0-9;]*m", "", found.group(0)).strip(),
+                                  "folder": str(folder)}))
+                return 1
         try:
             last = console_request(record["console"], "ping", 2)
             if last.get("ok") and (args.ready != "eval" or last.get("evaluator")) \
@@ -367,6 +378,7 @@ def main():
     up.add_argument("--display", action="store_true")
     up.add_argument("--audio", action="store_true")
     up.add_argument("--timeout", type=float, default=60)
+    up.add_argument("--fail-on", help="a line of the game's output that says it will never be ready (a regex) : the game stopped, an error")
     down = sub.add_parser("down")
     down.add_argument("id")
     down.add_argument("--timeout", type=float, default=10)
