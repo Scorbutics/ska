@@ -1,5 +1,6 @@
 #pragma once
 #include "Base/DynamicLibrary/DynamicLibrary.h"
+#include "Base/IO/Assets.h"
 #include <SDL3_ttf/SDL_ttf.h>
 #include <gsl/pointers>
 
@@ -51,7 +52,7 @@ namespace ska {
 		}
 
 		gsl::owner<TTF_Font*> openFont(const std::string& file, int ptsize) const {
-			return call<TTFIdNamedFunction<TTF_OPEN_FONT>>(file.c_str(), static_cast<float>(ptsize));
+			return call<TTFIdNamedFunction<TTF_OPEN_FONT>>(Assets::resolve(file).c_str(), static_cast<float>(ptsize));
 		}
 
 		void closeFont(gsl::owner<TTF_Font*> font) const {

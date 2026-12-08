@@ -1,5 +1,6 @@
 #pragma once
 #include "Base/DynamicLibrary/DynamicLibrary.h"
+#include "Base/IO/Assets.h"
 #include <SDL3/SDL.h>
 #include <gsl/pointers>
 
@@ -30,7 +31,8 @@ namespace ska {
 		#define callSDLImage(enumIndex) call<SDLImageIdNamedFunction<enumIndex>>
 	public:
 		SDL_Surface* load(const std::string& file) const {
-			return callSDLImage(IMG_LOAD)(file.c_str());
+			// (From the pack that has it : Assets::resolve)
+			return callSDLImage(IMG_LOAD)(Assets::resolve(file).c_str());
 		}
 
 		bool savePNG(SDL_Surface& surface, const std::string& file) const {

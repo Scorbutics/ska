@@ -1,5 +1,6 @@
 #pragma once
 #include "Base/DynamicLibrary/DynamicLibrary.h"
+#include "Base/IO/Assets.h"
 #include <array>
 #include <SDL3/SDL.h>
 #include <SDL3_mixer/SDL_mixer.h>
@@ -151,12 +152,12 @@ namespace ska {
 
 		// A music, read while it is played (nullptr : no audio device, or an error)
 		inline MIX_Audio* loadMusic(const std::string& file) const {
-			return m_mixer == nullptr ? nullptr : callMixer(MIX_LOAD_AUDIO)(m_mixer, file.c_str(), false);
+			return m_mixer == nullptr ? nullptr : callMixer(MIX_LOAD_AUDIO)(m_mixer, Assets::resolve(file).c_str(), false);
 		}
 
 		// A sound, decoded when it is loaded
 		inline MIX_Audio* loadSound(const std::string& file) const {
-			return m_mixer == nullptr ? nullptr : callMixer(MIX_LOAD_AUDIO)(m_mixer, file.c_str(), true);
+			return m_mixer == nullptr ? nullptr : callMixer(MIX_LOAD_AUDIO)(m_mixer, Assets::resolve(file).c_str(), true);
 		}
 
 		inline void freeAudio(MIX_Audio* audio) const {
