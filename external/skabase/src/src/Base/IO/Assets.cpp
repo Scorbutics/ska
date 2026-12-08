@@ -2,6 +2,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <optional>
 #include "Assets.h"
 
 namespace {
@@ -32,13 +33,31 @@ namespace {
 		return merged;
 	}
 
-	// (An absolute path is the file itself, in no pack)
-	bool Absolute(const std::string& path) {
+	// The folder of the game when the packs were laid, "/" at its end : an absolute path in it is a file of the game, in the packs
+	// too (the scripts imported "wd:" are named by their absolute path)
+	std::optional<std::string>& Root() {
+		static auto root = std::optional<std::string>{};
+		return root;
+	}
+
+	// "/game/Data/a.ini" (the game in /game) : "Data/a.ini"
+	std::string Local(const std::string& path) {
+		const auto& root = Root();
+		if (root && path.size() > root->size() && path.compare(0, root->size(), *root) == 0) {
+			return path.substr(root->size());
+		}
+		return path;
+	}
+
+	// (An absolute path out of the game is the file itself, in no pack)
+	bool Absolute(const std::string& given) {
+		const auto path = Local(given);
 		return !path.empty() && (path[0] == '/' || path[0] == '\\' || (path.size() > 1 && path[1] == ':'));
 	}
 
 	// "./Data/a.ini", "Data/a.ini/" : "Data/a.ini"
-	std::string Relative(const std::string& path) {
+	std::string Relative(const std::string& given) {
+		const auto path = Local(given);
 		auto start = std::size_t{ 0 };
 		while (path.compare(start, 2, "./") == 0) {
 			start += 2;
@@ -84,6 +103,16 @@ void ska::Assets::layer(std::vector<Layer> layers) {
 		}
 	}
 	Layers() = std::move(layers);
+	auto error = std::error_code{};
+	auto root = std::filesystem::current_path(error).generic_string();
+	if (error || root.empty()) {
+		Root().reset();
+		return;
+	}
+	if (root.back() != '/') {
+		root += '/';
+	}
+	Root() = root;
 }
 
 const std::vector<ska::Assets::Layer>& ska::Assets::layers() {
