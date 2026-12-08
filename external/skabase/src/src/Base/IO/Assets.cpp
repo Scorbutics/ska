@@ -10,9 +10,14 @@ namespace {
 		return reader;
 	}
 
-	std::vector<std::string>& Roots() {
-		static auto roots = std::vector<std::string>{};
-		return roots;
+	std::vector<ska::Assets::Layer>& Layers() {
+		static auto layers = std::vector<ska::Assets::Layer>{};
+		return layers;
+	}
+
+	std::vector<std::string>& Merged() {
+		static auto merged = std::vector<std::string>{};
+		return merged;
 	}
 
 	// (An absolute path is the file itself, in no pack)
@@ -20,13 +25,39 @@ namespace {
 		return !path.empty() && (path[0] == '/' || path[0] == '\\' || (path.size() > 1 && path[1] == ':'));
 	}
 
-	// The path in a pack : "./Data/a.ini" in "packs/kanto" is "packs/kanto/Data/a.ini"
-	std::string InPack(const std::string& root, const std::string& path) {
+	// "./Data/a.ini", "Data/a.ini/" : "Data/a.ini"
+	std::string Relative(const std::string& path) {
 		auto start = std::size_t{ 0 };
 		while (path.compare(start, 2, "./") == 0) {
 			start += 2;
 		}
-		return root + "/" + path.substr(start);
+		auto end = path.size();
+		while (end > start + 1 && (path[end - 1] == '/' || path[end - 1] == '\\')) {
+			end--;
+		}
+		return path.substr(start, end - start);
+	}
+
+	// The path in a pack : "./Data/a.ini" in "packs/kanto" is "packs/kanto/Data/a.ini"
+	std::string InPack(const std::string& root, const std::string& path) {
+		return root + "/" + Relative(path);
+	}
+
+	bool IsMerged(const std::string& path) {
+		const auto& merged = Merged();
+		return !Absolute(path) && std::find(merged.begin(), merged.end(), Relative(path)) != merged.end();
+	}
+
+	// The first layer read for a merged path (-1 : the base) : the top one that replaces it and has it ("has" : a file there, or a folder)
+	template <class Has>
+	int FirstLayer(const std::string& path, Has has) {
+		const auto& layers = Layers();
+		for (auto k = static_cast<int>(layers.size()) - 1; k >= 0; k--) {
+			if (layers[k].replaces && has(InPack(layers[k].root, path))) {
+				return k;
+			}
+		}
+		return -1;
 	}
 }
 
@@ -34,26 +65,33 @@ void ska::Assets::use(std::unique_ptr<Reader> reader) {
 	Current() = reader != nullptr ? std::move(reader) : std::make_unique<Folder>();
 }
 
-void ska::Assets::layer(std::vector<std::string> roots) {
-	for (auto& root : roots) {
-		while (root.size() > 1 && (root.back() == '/' || root.back() == '\\')) {
-			root.pop_back();
+void ska::Assets::layer(std::vector<Layer> layers) {
+	for (auto& layer : layers) {
+		while (layer.root.size() > 1 && (layer.root.back() == '/' || layer.root.back() == '\\')) {
+			layer.root.pop_back();
 		}
 	}
-	Roots() = std::move(roots);
+	Layers() = std::move(layers);
 }
 
-const std::vector<std::string>& ska::Assets::layers() {
-	return Roots();
+const std::vector<ska::Assets::Layer>& ska::Assets::layers() {
+	return Layers();
+}
+
+void ska::Assets::merge(std::vector<std::string> paths) {
+	for (auto& path : paths) {
+		path = Relative(path);
+	}
+	Merged() = std::move(paths);
 }
 
 std::string ska::Assets::resolve(const std::string& path) {
-	const auto& roots = Roots();
-	if (roots.empty() || Absolute(path)) {
+	const auto& layers = Layers();
+	if (layers.empty() || Absolute(path)) {
 		return path;
 	}
-	for (auto root = roots.rbegin(); root != roots.rend(); ++root) {
-		auto packed = InPack(*root, path);
+	for (auto layer = layers.rbegin(); layer != layers.rend(); ++layer) {
+		auto packed = InPack(layer->root, path);
 		if (Current()->exists(packed)) {
 			return packed;
 		}
@@ -63,12 +101,17 @@ std::string ska::Assets::resolve(const std::string& path) {
 
 std::vector<std::string> ska::Assets::readAll(const std::string& path) {
 	auto versions = std::vector<std::string>{};
-	if (auto content = Current()->read(path)) {
-		versions.push_back(std::move(*content));
+	const auto& reader = *Current();
+	const auto first = IsMerged(path) ? FirstLayer(path, [&reader](const std::string& p) { return reader.exists(p); }) : -1;
+	if (first < 0) {
+		if (auto content = reader.read(path)) {
+			versions.push_back(std::move(*content));
+		}
 	}
 	if (!Absolute(path)) {
-		for (const auto& root : Roots()) {
-			if (auto content = Current()->read(InPack(root, path))) {
+		const auto& layers = Layers();
+		for (auto k = std::max(first, 0); k < static_cast<int>(layers.size()); k++) {
+			if (auto content = reader.read(InPack(layers[k].root, path))) {
 				versions.push_back(std::move(*content));
 			}
 		}
@@ -77,7 +120,21 @@ std::vector<std::string> ska::Assets::readAll(const std::string& path) {
 }
 
 std::optional<std::string> ska::Assets::read(const std::string& path) {
-	return Current()->read(resolve(path));
+	if (!IsMerged(path)) {
+		return Current()->read(resolve(path));
+	}
+	const auto versions = readAll(path);
+	if (versions.empty()) {
+		return std::nullopt;
+	}
+	auto joined = std::string{};
+	for (const auto& version : versions) {
+		if (!joined.empty() && joined.back() != '\n') {
+			joined += '\n';
+		}
+		joined += version;
+	}
+	return joined;
 }
 
 bool ska::Assets::exists(const std::string& path) {
@@ -85,12 +142,15 @@ bool ska::Assets::exists(const std::string& path) {
 }
 
 std::vector<std::string> ska::Assets::list(const std::string& directory) {
-	auto names = Current()->list(directory);
-	if (Roots().empty() || Absolute(directory)) {
-		return names;
+	const auto& layers = Layers();
+	if (layers.empty() || Absolute(directory)) {
+		return Current()->list(directory);
 	}
-	for (const auto& root : Roots()) {
-		const auto packed = Current()->list(InPack(root, directory));
+	const auto& reader = *Current();
+	const auto first = IsMerged(directory) ? FirstLayer(directory, [&reader](const std::string& p) { return !reader.list(p).empty(); }) : -1;
+	auto names = first < 0 ? reader.list(directory) : std::vector<std::string>{};
+	for (auto k = std::max(first, 0); k < static_cast<int>(layers.size()); k++) {
+		const auto packed = reader.list(InPack(layers[k].root, directory));
 		names.insert(names.end(), packed.begin(), packed.end());
 	}
 	std::sort(names.begin(), names.end());
