@@ -100,5 +100,8 @@ a `std::ifstream` ; what is written stays `std::ofstream` / `std::filesystem`. B
 `Assets::use` puts another reader : `Core/SDLAssets.h` reads through SDL (`SDL_LoadFile`, `SDL_GetPathInfo`,
 `SDL_EnumerateDirectory` : on Android a relative path is found in the storage of the app, else in its package), chosen by
 `UseSDLAssets()` at the start of a game on Android, or with `SKA_ASSETS=sdl` to try it on a desktop. The images, sounds and
-fonts are opened by SDL from their paths (`SDL_IOFromFile` : the package too). Frames : each one a whole number of refreshes of
+fonts are opened by SDL from their paths (`SDL_IOFromFile` : the package too), as `Assets::resolve` gives them. Packs : folders laid
+over the files (`Assets::layer`, the last on top) : a relative path is read from the top one that has it, else as given ; a folder
+lists what they all hold ; the paths of `Assets::merge` are their versions joined (a file) or gathered (a folder), the base first,
+and a layer that replaces (`Layer::replaces`) cuts those below it for the ones it has ; `readAll` each version. Frames : each one a whole number of refreshes of
 the display (`FrameClock::refreshesPerFrame`), its values drawn between their last two logic steps (`Interpolated`).
