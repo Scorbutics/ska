@@ -15,6 +15,18 @@ namespace {
 		return layers;
 	}
 
+	ska::Assets::Filter& Filtered() {
+		static auto filter = ska::Assets::Filter{};
+		return filter;
+	}
+
+	std::optional<std::string> Filtering(const std::string& path, std::optional<std::string> content) {
+		if (content && Filtered()) {
+			Filtered()(path, *content);
+		}
+		return content;
+	}
+
 	std::vector<std::string>& Merged() {
 		static auto merged = std::vector<std::string>{};
 		return merged;
@@ -78,6 +90,10 @@ const std::vector<ska::Assets::Layer>& ska::Assets::layers() {
 	return Layers();
 }
 
+void ska::Assets::filter(Filter filter) {
+	Filtered() = std::move(filter);
+}
+
 void ska::Assets::merge(std::vector<std::string> paths) {
 	for (auto& path : paths) {
 		path = Relative(path);
@@ -104,14 +120,14 @@ std::vector<std::string> ska::Assets::readAll(const std::string& path) {
 	const auto& reader = *Current();
 	const auto first = IsMerged(path) ? FirstLayer(path, [&reader](const std::string& p) { return reader.exists(p); }) : -1;
 	if (first < 0) {
-		if (auto content = reader.read(path)) {
+		if (auto content = Filtering(path, reader.read(path))) {
 			versions.push_back(std::move(*content));
 		}
 	}
 	if (!Absolute(path)) {
 		const auto& layers = Layers();
 		for (auto k = std::max(first, 0); k < static_cast<int>(layers.size()); k++) {
-			if (auto content = reader.read(InPack(layers[k].root, path))) {
+			if (auto content = Filtering(path, reader.read(InPack(layers[k].root, path)))) {
 				versions.push_back(std::move(*content));
 			}
 		}
@@ -121,7 +137,7 @@ std::vector<std::string> ska::Assets::readAll(const std::string& path) {
 
 std::optional<std::string> ska::Assets::read(const std::string& path) {
 	if (!IsMerged(path)) {
-		return Current()->read(resolve(path));
+		return Filtering(path, Current()->read(resolve(path)));
 	}
 	const auto versions = readAll(path);
 	if (versions.empty()) {

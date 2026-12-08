@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <memory>
 #include <optional>
 #include <sstream>
@@ -49,6 +50,11 @@ namespace ska {
 		static std::string resolve(const std::string& path);
 		// Each version of a file, from the bottom (as given) to the top pack (from the top pack that replaces it, when it is merged)
 		static std::vector<std::string> readAll(const std::string& path);
+
+		// What is read, changed on the way (ex : the words of the packs filled into the texts), by path ; nullptr : as it is. Before the
+		// threads that read start
+		using Filter = std::function<void(const std::string& path, std::string& content)>;
+		static void filter(Filter filter);
 
 		static std::optional<std::string> read(const std::string& path);
 		static bool exists(const std::string& path);
