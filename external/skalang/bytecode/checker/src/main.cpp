@@ -1,7 +1,9 @@
 // skalang_check : compiles scripts (parsing, type checking, bytecode generation) without running them.
-// Usage : skalang_check [--run] [--bind <name>=<template file>]... [--wd <directory>] [--module] <file> [[--module] <file>]...
+// Usage : skalang_check [--run] [--bind <name>=<template file>]... [--wd <directory>] [--layer <directory>]... [--module] <file> [[--module] <file>]...
 //  - "bind:<name>" imports read the template file declaring the native functions (the host program binds them at run time)
 //  - "wd:" imports are relative to the --wd directory (default : the current directory)
+//  - --layer <directory> : a pack laid over the files of the --wd directory (ska::Assets::layer : a file read from the last pack that
+//    has it, else as given), as the game reads its scripts ; several, the last on top
 //  - a file is a script : it must declare "run = function(args: string[]) do ... end",
 //    unless it follows --module (a script only imported by other scripts)
 //  - --run : the scripts (not the modules) are run after being compiled : their "run" function is called with no argument.
@@ -31,6 +33,7 @@
 #include "BytecodeInterpreter/BytecodeInterpreter.h"
 #include "Runtime/Value/InterpreterTypes.h"
 #include "Base/IO/Files/FileUtils.h"
+#include "Base/IO/Assets.h"
 
 #include "std/module/io/log.h"
 #include "std/module/io/path.h"
@@ -91,10 +94,15 @@ int main(int argc, char* argv[]) {
 	auto files = std::vector<FileToCheck>{};
 	auto nextIsModule = false;
 	auto run = false;
+	auto layers = std::vector<ska::Assets::Layer>{};
 	for (auto i = 1; i < argc; i++) {
 		const auto argument = std::string{ argv[i] };
-		if ((argument == "--bind" || argument == "--wd") && i + 1 < argc) {
+		if ((argument == "--bind" || argument == "--wd" || argument == "--layer") && i + 1 < argc) {
 			const auto value = std::string{ argv[++i] };
+			if (argument == "--layer") {
+				layers.push_back({ value });
+				continue;
+			}
 			if (argument == "--wd") {
 				if (SKALANG_CHDIR(value.c_str()) != 0) {
 					std::cerr << "Unable to use the directory \"" << value << "\" : " << std::strerror(errno) << std::endl;
@@ -114,7 +122,7 @@ int main(int argc, char* argv[]) {
 			nextIsModule = true;
 		} else if (!argument.empty() && argument[0] == '-') {
 			std::cerr << "Unknown option \"" << argument << "\"" << std::endl
-				<< "Usage : skalang_check [--run] [--bind <name>=<template file>]... [--wd <directory>] [--module] <file>..." << std::endl;
+				<< "Usage : skalang_check [--run] [--bind <name>=<template file>]... [--wd <directory>] [--layer <directory>]... [--module] <file>..." << std::endl;
 			return 255;
 		} else {
 			files.push_back({ ska::FileUtils::getCanonicalPath(argument), nextIsModule });
@@ -122,8 +130,13 @@ int main(int argc, char* argv[]) {
 		}
 	}
 
+	// (After --wd : the packs are read from the working directory)
+	if (!layers.empty()) {
+		ska::Assets::layer(std::move(layers));
+	}
+
 	if (files.empty()) {
-		std::cerr << "Usage : skalang_check [--run] [--bind <name>=<template file>]... [--wd <directory>] [--module] <file>..." << std::endl;
+		std::cerr << "Usage : skalang_check [--run] [--bind <name>=<template file>]... [--wd <directory>] [--layer <directory>]... [--module] <file>..." << std::endl;
 		return 255;
 	}
 

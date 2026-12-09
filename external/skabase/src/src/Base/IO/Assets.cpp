@@ -40,9 +40,11 @@ namespace {
 		return root;
 	}
 
-	// "/game/Data/a.ini" (the game in /game) : "Data/a.ini"
-	std::string Local(const std::string& path) {
+	// "/game/Data/a.ini" (the game in /game) : "Data/a.ini" ; "/game/src/../Data/a.ini" too
+	std::string Local(const std::string& given) {
 		const auto& root = Root();
+		const auto path = given.find("..") != std::string::npos && !given.empty() && given[0] == '/'
+			? std::filesystem::path{ given }.lexically_normal().generic_string() : given;
 		if (root && path.size() > root->size() && path.compare(0, root->size(), *root) == 0) {
 			return path.substr(root->size());
 		}
