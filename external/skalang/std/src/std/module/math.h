@@ -54,6 +54,16 @@ namespace ska {
                     return NodeValue{ std::pow(params[0].nodeval<double>(), params[1].nodeval<double>()) };
                 });
 
+                m_builder.bindField("sin", [](std::vector<NodeValue> params) {
+                    return NodeValue{ std::sin(params[0].nodeval<double>()) };
+                });
+                m_builder.bindField("cos", [](std::vector<NodeValue> params) {
+                    return NodeValue{ std::cos(params[0].nodeval<double>()) };
+                });
+                m_builder.bindField("atan2", [](std::vector<NodeValue> params) {
+                    return NodeValue{ std::atan2(params[0].nodeval<double>(), params[1].nodeval<double>()) };
+                });
+
                 m_builder.bindField("floor", [](std::vector<NodeValue> params) {
                     return NodeValue{ static_cast<ska::Integer>(std::floor(params[0].nodeval<double>())) };
                 });

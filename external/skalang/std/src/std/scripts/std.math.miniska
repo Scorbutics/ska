@@ -13,6 +13,10 @@ maxFloat = function(a: float, b: float) : float do return 0.0 end
 # Square root of a positive number (a negative number is an error)
 sqrt = function(value: float) : float do return 0.0 end
 pow = function(value: float, exponent: float) : float do return 0.0 end
+# Trigonometry, in radians (the C++ std::sin, std::cos, std::atan2 : the same values as a C++ program computes)
+sin = function(angle: float) : float do return 0.0 end
+cos = function(angle: float) : float do return 0.0 end
+atan2 = function(y: float, x: float) : float do return 0.0 end
 
 # Integer from a float : rounded down, rounded up, rounded to the nearest
 floor = function(value: float) : int do return 0 end
