@@ -151,6 +151,11 @@ void ska::TileWorld::addChunk(const Point<int>& chunk, const TileWorldLoader& lo
 	m_chunks.emplace(std::make_pair(chunk.x, chunk.y), std::move(built));
 }
 
+bool ska::TileWorld::chunkScriptsPending(const Point<int>& chunk) const {
+	const auto found = m_chunks.find({ chunk.x, chunk.y });
+	return found != m_chunks.end() && found->second->autoScripts;
+}
+
 void ska::TileWorld::removeChunk(const Point<int>& chunk) {
 	const auto found = m_chunks.find({ chunk.x, chunk.y });
 	if (found != m_chunks.end()) {

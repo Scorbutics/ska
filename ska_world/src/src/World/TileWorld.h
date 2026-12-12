@@ -43,6 +43,8 @@ namespace ska {
 		void addChunk(const Point<int>& chunk, const TileWorldLoader& loader, Tileset& tileset, bool autoScripts = true);
 		void removeChunk(const Point<int>& chunk);
 		bool hasChunk(const Point<int>& chunk) const;
+		// Its events of the loading not run yet (getScriptsAuto has not been asked since it was added with them) : removed now, they never run
+		bool chunkScriptsPending(const Point<int>& chunk) const;
 		// The collisions of a chunk (its own blocks), nullptr : it is not there
 		const CollisionProfile* chunkCollisions(const Point<int>& chunk) const;
 		// The tileset of the chunk of a block, nullptr : it is not there
