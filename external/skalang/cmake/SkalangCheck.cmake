@@ -60,11 +60,12 @@ endfunction()
 #                                        Test = import "bind:std.native.test" (a failed assertion or an error fails the test)
 #     [BIND_DIRECTORIES <directory>...]  each <name>.miniska file is the fake of "bind:<name>" : the templates of the bindings
 #                                        (their default bodies), or test fakes in a later directory (they override them)
-#     [WORKING_DIRECTORY <directory>])   directory of the "wd:" imports
+#     [WORKING_DIRECTORY <directory>]    directory of the "wd:" imports
+#     [LAYERS <directory>...])           folders laid over it, the last on top : a "wd:" import from the top one that has the file
 #
 # The project calls enable_testing() ; the tests are run with ctest (no window : the scripts run without the host program).
 function(skalang_test_scripts PREFIX)
-	cmake_parse_arguments(TESTS "" "WORKING_DIRECTORY" "TESTS;BIND_DIRECTORIES" ${ARGN})
+	cmake_parse_arguments(TESTS "" "WORKING_DIRECTORY" "TESTS;BIND_DIRECTORIES;LAYERS" ${ARGN})
 	if(NOT TARGET skalang_check)
 		message(FATAL_ERROR "skalang_test_scripts : the skalang_check executable is not built (SKALANG_BUILD_CHECKER is OFF)")
 	endif()
@@ -73,6 +74,9 @@ function(skalang_test_scripts PREFIX)
 	if(TESTS_WORKING_DIRECTORY)
 		list(APPEND TEST_ARGUMENTS --wd ${TESTS_WORKING_DIRECTORY})
 	endif()
+	foreach(LAYER ${TESTS_LAYERS})
+		list(APPEND TEST_ARGUMENTS --layer ${LAYER})
+	endforeach()
 	foreach(TEST_SCRIPT ${TESTS_TESTS})
 		get_filename_component(TEST_NAME ${TEST_SCRIPT} NAME_WE)
 		add_test(NAME ${PREFIX}_${TEST_NAME} COMMAND skalang_check ${TEST_ARGUMENTS} ${TEST_SCRIPT})
