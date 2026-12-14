@@ -34,6 +34,9 @@ namespace ska {
 		struct Layer {
 			std::string root;
 			bool replaces = false;
+			// The folders it answers for ("Data/Monsters", "Sprites/Charsets"... : what is under them) ; empty : all its files. A pack
+			// that is there for some of its files only (its creatures, not its places)
+			std::vector<std::string> only;
 		};
 
 		// The packs : folders laid over the files, the last one on top. A relative path is read from the first of them, from the

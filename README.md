@@ -103,5 +103,5 @@ a `std::ifstream` ; what is written stays `std::ofstream` / `std::filesystem`. B
 fonts are opened by SDL from their paths (`SDL_IOFromFile` : the package too), as `Assets::resolve` gives them. Packs : folders laid
 over the files (`Assets::layer`, the last on top) : a relative path is read from the top one that has it, else as given (an absolute path in the folder of the game when the layers were laid too : the scripts imported "wd:" ; one out of it is the file itself) ; a folder
 lists what they all hold ; the paths of `Assets::merge` are their versions joined (a file) or gathered (a folder), the base first,
-and a layer that replaces (`Layer::replaces`) cuts those below it for the ones it has ; `readAll` each version. Frames : each one a whole number of refreshes of
+and a layer that replaces (`Layer::replaces`) cuts those below it for the ones it has ; a layer with `Layer::only` (folders or files) answers for those only, the rest of it not there ; `readAll` each version. Frames : each one a whole number of refreshes of
 the display (`FrameClock::refreshesPerFrame`), its values drawn between their last two logic steps (`Interpolated`).
