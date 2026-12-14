@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ska-console : looks and acts inside a running ska game (a run of tools/ska-run), through its development console.
 
-  ska-console [--run ID] [--timeout S] [--raw] <command> [arguments...]
+  ska-console [--run ID | --device NAME [--relay URL]] [--timeout S] [--raw] <command> [arguments...]
 
   ping                    the game answers : its states, its logic step, paused or not
   eval CODE               runs skalang in the game (CODE "-" : read on the standard input). One expression : its value
@@ -20,12 +20,21 @@
 One JSON line : {"ok":true,"value":"...","frames":N} (frames : logic steps between the request and the answer).
 Exit code : 0 ok, 1 the game answered an error, 2 no answer (no run, no console). --raw prints only the value.
 The run : --run ID, else $SKA_RUN, else the only run alive.
+
+A web page (a phone...) through the relay of tools/web/ska_relay.py, the page opened with ?SKA_RELAY : --device NAME (the
+same commands ; shot NAME : <runs folder>/device-<NAME>/shots/NAME.png), the relay --relay URL, else $SKA_RELAY, else
+http://localhost:8000. And :
+  devices                 the pages that joined the relay (their name, browser, seconds since last seen)
+  logs [--follow]         the lines the page printed (--follow : then those that come)
 """
 import json
 import os
 import socket
 import sys
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 ENGINE_AGENT = Path(__file__).resolve().parent / "agent"
@@ -83,15 +92,77 @@ def scripts(record):
             print(f"{path}  —  {first}")
 
 
+def relay_request(url, body=None, timeout=30.0):
+    data = None if body is None else json.dumps(body).encode()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, data=data), timeout=timeout) as response:
+            return json.loads(response.read() or b"null")
+    except urllib.error.HTTPError as e:
+        return json.loads(e.read() or b"null")
+    except (urllib.error.URLError, OSError) as e:
+        fail(f"cannot reach the relay {url.split('/relay/')[0]} ({e}) : tools/web/serve.sh, or --relay URL")
+
+
+def through_relay(relay, device, command, arguments, timeout, raw):
+    """The commands sent to a page through the relay (tools/web/ska_relay.py)."""
+    if command == "devices":
+        for d in relay_request(relay + "/relay/devices"):
+            seen = "never" if d["seen"] is None else f"{d['seen']} s ago"
+            print(f"{d['device']:<20} {seen:<12} {d['agent']}")
+        return 0
+    query = "device=" + urllib.parse.quote(device)
+    if command == "logs":
+        follow = "--follow" in arguments
+        since = 0
+        while True:
+            got = relay_request(f"{relay}/relay/log?{query}&since={since}")
+            for line in got["lines"]:
+                print(line, flush=True)
+            since = got["next"]
+            if not follow:
+                return 0
+            time.sleep(1)
+    shot = None
+    if command == "eval":
+        if not arguments:
+            fail("eval : no code", 1)
+        arguments = [sys.stdin.read().rstrip("\n") if arguments[0] == "-" else " ".join(arguments)]
+    elif command == "shot":
+        if not arguments:
+            fail("shot : a name or a path", 1)
+        target = arguments[0]
+        if "/" not in target:
+            target = str(runs_root() / f"device-{device}" / "shots" / (target if target.endswith(".png") else target + ".png"))
+        shot = Path(target).resolve()
+        arguments = [shot.stem]
+    answer = relay_request(f"{relay}/relay/send?{query}", {"command": command, "args": arguments, "timeout": timeout}, timeout + 10)
+    if shot is not None and answer.get("ok"):
+        import base64
+        shot.parent.mkdir(parents=True, exist_ok=True)
+        shot.write_bytes(base64.b64decode(answer.pop("png")))
+        answer["value"] = answer["path"] = str(shot)
+    if raw and answer.get("ok"):
+        print(answer.get("value", ""))
+    else:
+        print(json.dumps(answer, ensure_ascii=False))
+    return 0 if answer.get("ok") else 1
+
+
 def main():
     argv = sys.argv[1:]
     run_id = os.environ.get("SKA_RUN")
     timeout = 120.0
     raw = False
+    device = None
+    relay = os.environ.get("SKA_RELAY") or "http://localhost:8000"
     while argv and argv[0].startswith("--"):
         option = argv.pop(0)
         if option == "--run" and argv:
             run_id = argv.pop(0)
+        elif option == "--device" and argv:
+            device = argv.pop(0)
+        elif option == "--relay" and argv:
+            relay = argv.pop(0)
         elif option == "--timeout" and argv:
             timeout = float(argv.pop(0))
         elif option == "--raw":
@@ -110,6 +181,8 @@ def main():
         return 0
 
     command, arguments = argv[0], argv[1:]
+    if command == "devices" or device is not None:
+        return through_relay(relay.rstrip("/"), device, command, arguments, timeout, raw)
     if command == "scripts":
         record = None
         try:

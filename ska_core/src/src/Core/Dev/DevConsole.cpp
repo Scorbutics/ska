@@ -29,6 +29,10 @@
 #include <cxxabi.h>
 #endif
 
+#if defined(__EMSCRIPTEN__)
+#include <emscripten.h>
+#endif
+
 namespace ska {
 	struct DevConsoleLog;
 }
@@ -37,11 +41,25 @@ SKA_LOGC_CONFIG(ska::LogLevel::Info, ska::DevConsoleLog);
 #define LOG_ERROR SLOG_STATIC(ska::LogLevel::Error, ska::DevConsoleLog)
 
 struct ska::DevConsole::Connection {
+	// The socket ; -1 : another transport, answered through "send"
 	int fd = -1;
 	std::size_t id = 0;
 	std::string input;
 	bool waiting = false;
+	DevSender send;
+	bool closed = false;
 };
+
+#if defined(__EMSCRIPTEN__)
+// The page's transport (cmake/ska_console.js) : a request from ska.console, its answer to Module.skaConsoleAnswer
+EM_JS(void, ska_console_answer, (int id, const char* json), {
+	if (Module.skaConsoleAnswer) Module.skaConsoleAnswer(id, UTF8ToString(json));
+});
+
+extern "C" EMSCRIPTEN_KEEPALIVE void ska_console_request(const int id, const char* line) {
+	ska::DevConsole::get().request(line, [id](const std::string& json) { ska_console_answer(id, json.c_str()); });
+}
+#endif
 
 namespace {
 	std::string JsonString(const std::string& text) {
@@ -136,6 +154,10 @@ bool ska::DevConsole::compiled() {
 ska::DevConsole::DevConsole() {
 	// Any run can be replayed : its seed is in its logs
 	LOG_INFO << "Random seed : " << NumberUtils::seed() << (NumberUtils::seedFromEnvironment() ? " (SKA_SEED)" : " (picked : SKA_SEED=" + std::to_string(NumberUtils::seed()) + " replays it)");
+#if defined(__EMSCRIPTEN__)
+	// (In a page : ska.console, always there)
+	m_page = true;
+#endif
 #if defined(SKA_DEV_CONSOLE_SOCKET)
 	// SKA_PAUSE_AT : the game pauses by itself at this logic step (a run that replays : the same steps before the requests)
 	const auto* pauseAt = std::getenv("SKA_PAUSE_AT");
@@ -190,7 +212,11 @@ ska::DevConsole::~DevConsole() {
 }
 
 bool ska::DevConsole::opened() const {
-	return m_listener >= 0;
+	return m_listener >= 0 || m_page;
+}
+
+void ska::DevConsole::request(std::string line, DevSender send) {
+	m_requests.emplace_back(std::move(line), std::move(send));
 }
 
 void ska::DevConsole::setEvaluator(DevConsoleEvaluator* evaluator) {
@@ -219,7 +245,7 @@ void ska::DevConsole::logicStepped() {
 }
 
 void ska::DevConsole::frame(const StateHolder& states) {
-	if (!opened()) {
+	if (!opened() && m_requests.empty()) {
 		return;
 	}
 	const auto* current = states.current();
@@ -231,8 +257,20 @@ void ska::DevConsole::frame(const StateHolder& states) {
 	for (auto index = std::size_t{ 0 }; index < m_connections.size(); index++) {
 		read(*m_connections[index]);
 	}
+	// (The requests of the other transports : a connection each, answered through its sender)
+	auto requests = std::move(m_requests);
+	m_requests.clear();
+	for (auto& [line, send] : requests) {
+		auto connection = std::make_unique<Connection>();
+		connection->id = m_nextConnection++;
+		connection->waiting = true;
+		connection->send = std::move(send);
+		const auto id = connection->id;
+		m_connections.push_back(std::move(connection));
+		dispatch(line, id);
+	}
 	m_connections.erase(std::remove_if(m_connections.begin(), m_connections.end(), [](const auto& connection) {
-		return connection->fd < 0;
+		return connection->closed;
 	}), m_connections.end());
 	if (m_quit) {
 		ExceptionTrigger<TerminateProcessException>("Quit asked by the console");
@@ -294,9 +332,8 @@ void ska::DevConsole::close(Connection& connection) {
 		::close(connection.fd);
 		connection.fd = -1;
 	}
-#else
-	(void)connection;
 #endif
+	connection.closed = true;
 }
 
 void ska::DevConsole::answer(std::size_t id, unsigned long startStep, const DevReply& reply) {
@@ -310,13 +347,18 @@ void ska::DevConsole::answer(std::size_t id, unsigned long startStep, const DevR
 	for (const auto& [name, value] : reply.fields) {
 		json << "," << JsonString(name) << ":" << value;
 	}
-	json << ",\"frames\":" << (m_steps - startStep) << "}\n";
-	const auto text = json.str();
+	json << ",\"frames\":" << (m_steps - startStep) << "}";
 
 	auto connection = std::find_if(m_connections.begin(), m_connections.end(), [id](const auto& c) { return c->id == id; });
-	if (connection == m_connections.end() || (*connection)->fd < 0) {
+	if (connection == m_connections.end() || (*connection)->closed) {
 		return;
 	}
+	if ((*connection)->send) {
+		(*connection)->send(json.str());
+		close(**connection);
+		return;
+	}
+	const auto text = json.str() + "\n";
 #if defined(SKA_DEV_CONSOLE_SOCKET)
 	// A short answer to a local socket : sent at once (the client waits for it)
 	const auto fd = (*connection)->fd;
@@ -439,7 +481,7 @@ void ska::DevConsole::drive(const bool active) {
 }
 
 bool ska::DevConsole::busy() const {
-	return std::any_of(m_connections.begin(), m_connections.end(), [](const auto& connection) { return connection->fd >= 0 && connection->waiting; });
+	return std::any_of(m_connections.begin(), m_connections.end(), [](const auto& connection) { return !connection->closed && connection->waiting; });
 }
 
 void ska::DevConsole::idle() const {

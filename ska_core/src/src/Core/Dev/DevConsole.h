@@ -38,10 +38,13 @@ namespace ska {
 	/**
 	 * \brief Development console : lets a tool (tools/ska-console) look and act inside the running game.
 	 *
-	 * Compiled with SKA_DEV_CONSOLE (Debug builds), opened only when the environment variable SKA_CONSOLE gives the path of
-	 * a Unix socket (tools/ska-run sets it). One request per connection, one line : "<command>\t<argument>\t...", the
-	 * answer is one line of JSON. The requests are read by GameCore at the start of each frame, before the logic : no
-	 * script step is running then.
+	 * One request is one line : "<command>\t<argument>\t...", its answer one line of JSON. Its transports :
+	 * - natively, a Unix socket (compiled with SKA_DEV_CONSOLE, every native build ; opened only when the environment variable
+	 *   SKA_CONSOLE gives its path : tools/ska-run sets it), one request per connection ;
+	 * - in a web page, always : ska.console(command, ...arguments) in the page (cmake/ska_console.js, a Promise of the answer),
+	 *   and through it the relay of tools/web/ska_relay.py (a page opened with ?SKA_RELAY : tools/ska-console --device) ;
+	 * - request(), for any other.
+	 * The requests are run by GameCore at the start of each frame, before the logic : no script step is running then.
 	 * Commands : ping, quit, eval <code>, run <file> <arguments...>, shot <path>, press <key> <frames>, pause, resume,
 	 * step <frames>. The scripts reach the same verbs through "bind:ska.dev".
 	 */
@@ -55,8 +58,12 @@ namespace ska {
 
 		// Compiled in this build (SKA_DEV_CONSOLE)
 		static bool compiled();
-		// Listening (compiled and SKA_CONSOLE set)
+		// Listening (compiled and SKA_CONSOLE set ; always in a web page)
 		bool opened() const;
+		// A request from another transport (the page : ska_console_request) : run at the start of the next frame, its answer
+		// (one line of JSON, without its new line) given to "send"
+		using DevSender = std::function<void(const std::string& json)>;
+		void request(std::string line, DevSender send);
 
 		// GameCore, at the start of each frame : reads the requests and runs them. Throws TerminateProcessException after "quit"
 		void frame(const StateHolder& states);
@@ -131,7 +138,9 @@ namespace ska {
 		};
 
 		int m_listener = -1;
+		bool m_page = false;
 		std::string m_path;
+		std::vector<std::pair<std::string, DevSender>> m_requests;
 		std::vector<std::unique_ptr<Connection>> m_connections;
 		std::size_t m_nextConnection = 1;
 		DevConsoleEvaluator* m_evaluator = nullptr;

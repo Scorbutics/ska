@@ -78,7 +78,9 @@ ${entries}		{ \"init\", reinterpret_cast<ska::ska_default_function_ptr>(&init) }
 	# EXCEPTION_STACK_TRACES), the stack where it was thrown (its "stack")
 	set(options -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=8MB -sFORCE_FILESYSTEM=1 -lidbfs.js -sEXIT_RUNTIME=0
 		-sEXCEPTION_STACK_TRACES=1
-		"-sEXPORTED_RUNTIME_METHODS=FS,IDBFS,ENV,addRunDependency,removeRunDependency,getExceptionMessage")
+		"-sEXPORTED_RUNTIME_METHODS=FS,IDBFS,ENV,addRunDependency,removeRunDependency,getExceptionMessage,ccall"
+		# The development console in the page : ska.console, the relay (Core/Dev/DevConsole)
+		"--pre-js=${SKA_WEB_DIR}/cmake/ska_console.js")
 	if(NOT WEB_ASSETS_ROOT)
 		set(WEB_ASSETS_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
 	endif()
@@ -89,4 +91,5 @@ ${entries}		{ \"init\", reinterpret_cast<ska::ska_default_function_ptr>(&init) }
 		list(APPEND options "--shell-file=${WEB_SHELL}")
 	endif()
 	target_link_options(${NAME} PRIVATE ${options} ${WEB_LINK_OPTIONS})
+	set_property(TARGET ${NAME} APPEND PROPERTY LINK_DEPENDS ${SKA_WEB_DIR}/cmake/ska_console.js)
 endfunction()

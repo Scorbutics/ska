@@ -51,3 +51,4 @@ CMakeCache.txt
 /build/
 # skalang built alone (cmake -S external/skalang -B build-skalang : the CI)
 /build-skalang/
+__pycache__/
